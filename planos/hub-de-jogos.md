@@ -90,7 +90,7 @@ Contra o computador em cada um:
 
 ### Fase 3 — Crescer o catálogo, um jogo por vez
 
-14. [ ] `trilha/` — regras clássicas e IA simples
+14. [x] `site/trilha/` — regras clássicas, 3 níveis, desafio do dia com posição sorteada e online (Mario pediu o online já nesta versão). Rodada única; fim por 30 lances sem captura; ver `docs/trilha.md`
 15. [ ] `quadrado-magico/`
 16. [ ] `tigres-e-cabras/`
 17. [ ] `cerca/`

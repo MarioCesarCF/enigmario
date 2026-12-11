@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1b1712">
+<title>Trilha: o jogo do moinho, contra o computador ou online</title>
+<meta name="description" content="Trilha de 9 peças, o jogo do moinho: feche três em linha e tire uma peça do outro. Jogue no mesmo aparelho, contra o computador ou online. Desafio novo todo dia.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/favicon-64.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Trilha">
+<style>
+:root{--bg:#1b1712;--panel:#2a231b;--panel2:#382e23;--line:#4d4033;--ink:#f5ecdd;--muted:#b9a993;
+  --madeira:#c99a5b;--traco:#3b2814;--ouro:#e8a33d;--verde:#2f9e44;--vermelho:#d9480f;
+  --p0:#f6eedf;--p1:#2b2420}
+*{box-sizing:border-box}
+html{overscroll-behavior-y:none;-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;min-height:100dvh;background:var(--bg);color:var(--ink);font:1rem/1.5 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);-webkit-tap-highlight-color:transparent}
+button,select,input{font:inherit;color:inherit}
+button{touch-action:manipulation}
+:focus-visible{outline:3px solid var(--ouro);outline-offset:2px}
+.hidden{display:none!important}
+h1,h2,h3{line-height:1.1;margin:0}
+p{margin:0}
+.btn{border:1px solid var(--line);background:var(--panel2);border-radius:12px;padding:10px 16px;font-weight:700;cursor:pointer;box-shadow:0 3px 0 #0d0b08}
+.btn:active:not(:disabled){transform:translateY(3px);box-shadow:none}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.primary{background:var(--ouro);border-color:var(--ouro);color:#2b1a02}
+.btn.small{padding:5px 10px;font-size:.85rem}
+.link{border:0;background:none;padding:8px;color:var(--muted);text-decoration:underline;font-weight:600;cursor:pointer}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.muted{color:var(--muted)}
+
+/* ---------- tela inicial ---------- */
+#setup{max-width:680px;margin:0 auto;padding:18px 20px 40px}
+.hublink{display:inline-block;padding:6px 0;color:var(--muted);font-weight:600;font-size:.9rem}
+#setup h1{font-size:clamp(2.4rem,11vw,3.4rem);font-weight:900;letter-spacing:-.025em;margin:8px 0 10px}
+.tag{color:var(--muted);max-width:34em}
+.daily{display:flex;flex-wrap:wrap;gap:14px;align-items:center;background:var(--panel);border-radius:16px;padding:16px;margin:20px 0 24px}
+.daily>div{flex:1 1 180px}
+.daily h2{font-size:1.15rem}
+.daily p{color:var(--muted);font-size:.92rem;margin-top:4px}
+.campos{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px}
+.campo{display:flex;flex-direction:column;gap:6px;font-weight:700}
+.campo select,.campo input,#joinCode{border:1px solid var(--line);border-radius:10px;padding:11px 10px;background:var(--panel);width:100%;font-weight:600}
+@media(max-width:480px){.campos{grid-template-columns:1fr}}
+#setup>.row{margin-top:20px}
+.online{margin-top:30px;background:var(--panel);border-radius:16px;padding:16px}
+.online h2{font-size:1.15rem}
+.online p{color:var(--muted);font-size:.92rem;margin:4px 0 12px}
+.online .campo{max-width:320px}
+.online .row{margin-top:12px}
+#joinCode{width:7.5em;text-transform:uppercase;letter-spacing:.12em}
+#installRow{margin-top:20px;color:var(--muted);font-size:.9rem}
+#installRow p{margin-top:6px}
+.regras{margin-top:40px}
+.regras h2{font-size:1.4rem}
+.regras h3{font-size:1.05rem;margin-top:20px}
+.regras p{margin-top:8px;max-width:38em}
+
+/* ---------- sala online ---------- */
+#lobby{display:grid;place-items:center;min-height:100vh;min-height:100dvh;padding:16px}
+.lobbybox{width:100%;max-width:520px;background:var(--panel);border-radius:18px;padding:22px}
+.lobbybox h2{font-size:1.35rem}
+.lobbybox p{margin-top:8px}
+.lobbybox .row{margin-top:16px}
+.note{background:#3d1f14;border:1px dashed #ff8a5c88;border-radius:12px;padding:10px 12px;margin-top:12px}
+.thinking{font-weight:700;color:var(--muted)}
+.thinking span{animation:pisca 1.2s infinite both}
+.thinking span:nth-child(2){animation-delay:.2s}.thinking span:nth-child(3){animation-delay:.4s}
+@keyframes pisca{0%,80%,100%{opacity:.2}40%{opacity:1}}
+.code{display:inline-block;font-family:Consolas,monospace;letter-spacing:.12em;background:#15110d;border:1px solid var(--line);border-radius:8px;padding:1px 8px;color:var(--ouro)}
+.linkbox{display:flex;gap:8px;margin:8px 0}
+.linkbox input{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:9px 10px;background:#15110d;font-weight:600}
+@media(max-width:560px){.linkbox{flex-wrap:wrap}.linkbox input{flex:1 1 100%}.linkbox .btn{flex:1}}
+.people{list-style:none;padding:0;margin:14px 0 0;display:flex;flex-direction:column;gap:6px}
+.people li{display:flex;align-items:center;gap:10px;background:#15110d;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-weight:700}
+.seat{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;border-radius:999px;padding:2px 8px;background:var(--panel2);color:var(--muted)}
+.seat.s0{background:var(--p0);color:#2b2420}.seat.s1{background:#000;color:var(--p0)}
+
+/* ---------- jogo ---------- */
+#game{display:flex;flex-direction:column;align-items:center;gap:10px;padding:6px 12px 16px;min-height:100vh;min-height:100dvh}
+.topo{width:100%;max-width:560px;display:flex;justify-content:space-between;align-items:center}
+.topo b{font-size:1rem}
+.jogadores{width:100%;max-width:560px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pcard{background:var(--panel);border:2px solid transparent;border-radius:14px;padding:8px 10px;display:flex;gap:10px;align-items:center;min-width:0}
+.pcard.vez{border-color:var(--ouro)}
+.pcard .bola{width:26px;height:26px;border-radius:50%;flex:none;border:2px solid #0006}
+.pcard .nm{font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pcard small{display:block;color:var(--muted);font-size:.8rem;line-height:1.3}
+.netbar{width:100%;max-width:560px;display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--muted);font-size:.88rem}
+#tab{width:min(calc(100vw - 24px),calc(100dvh - 330px),560px);min-width:260px;aspect-ratio:1;margin-top:auto}
+#tab svg{display:block;width:100%;height:100%}
+.ponto{cursor:default}
+.ponto.pode{cursor:pointer}
+.ponto:focus{outline:none}
+.ponto:focus-visible .foco{stroke:var(--ouro);stroke-width:.06}
+.alvo{fill:var(--verde);opacity:.9}
+.tirar{fill:none;stroke:var(--vermelho);stroke-width:.08;stroke-dasharray:.12 .08;animation:gira 2s linear infinite;transform-box:fill-box;transform-origin:center}
+@keyframes gira{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.tirar{animation:none}}
+.painel{width:100%;max-width:560px;min-height:96px;margin-bottom:auto;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
+.painel h2{font-size:1.2rem}
+.painel p{color:var(--muted)}
+.painel .row{justify-content:center}
+
+dialog{border:1px solid var(--line);border-radius:18px;background:var(--panel);color:var(--ink);max-width:600px;width:calc(100% - 28px);padding:22px;max-height:88dvh;overflow:auto}
+dialog::backdrop{background:#000a}
+dialog .regras{margin-top:0}
+dialog p{margin-top:8px}
+dialog .row{margin-top:18px;justify-content:flex-end}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#000d;color:#fff;border-radius:12px;padding:10px 16px;font-weight:700;pointer-events:none;opacity:0;transition:opacity .2s;max-width:90vw;text-align:center}
+#toast.on{opacity:1}
+</style>
+</head>
+<body>
+
+<!-- ============ TELA INICIAL ============ -->
+<main id="setup">
+  <a class="hublink" href="../">Todos os jogos</a>
+  <h1>Trilha</h1>
+  <p class="tag">O jogo do moinho: coloque suas 9 peças, feche três em linha e tire uma peça do outro. Quem ficar com duas peças, ou sem jogada, perde.</p>
+  <section class="daily" id="daily"></section>
+
+  <div class="campos">
+    <label class="campo">Adversário<select id="cfgOpp">
+      <option value="easy">Computador fácil</option>
+      <option value="mid">Computador médio</option>
+      <option value="hard">Computador difícil</option>
+      <option value="human">Duas pessoas, neste aparelho</option>
+    </select></label>
+    <label class="campo" id="primeiroRow">Quem começa<select id="cfgFirst">
+      <option value="0">Você</option>
+      <option value="1">O computador</option>
+      <option value="r">Sorteio</option>
+    </select></label>
+  </div>
+  <div class="row"><button class="btn primary" id="btnStart">Começar</button></div>
+
+  <section class="online">
+    <h2>Online</h2>
+    <p>Crie uma sala e mande o link para quem vai jogar. Quem entrar depois assiste.</p>
+    <label class="campo">Seu nome<input id="cfgName" maxlength="18" placeholder="Como você quer aparecer"></label>
+    <div class="row"><button class="btn" id="btnHost">Criar sala</button><input id="joinCode" maxlength="5" placeholder="Código" autocomplete="off" aria-label="Código da sala"><button class="btn" id="btnJoinCode">Entrar</button></div>
+  </section>
+  <div class="hidden" id="installRow"></div>
+
+  <section class="regras" id="regras">
+    <h2>Como jogar</h2>
+    <p>O tabuleiro tem três quadrados, um dentro do outro, ligados pelo meio dos lados: são 24 pontos. Cada jogador tem 9 peças, claras ou escuras.</p>
+    <h3>Colocar</h3>
+    <p>Na sua vez, ponha uma peça em qualquer ponto livre. Os dois alternam até colocar as 18.</p>
+    <h3>Mover</h3>
+    <p>Depois, cada vez você leva uma peça sua pela linha até um ponto vizinho livre. Quem tem só 3 peças pode voar: a peça vai para qualquer ponto livre.</p>
+    <h3>Moinho</h3>
+    <p>Fechou três peças suas numa linha, colocando ou movendo? Tire uma peça do outro. Não vale tirar peça que esteja num moinho, a não ser que todas estejam. Abrir um moinho e fechar de novo também vale.</p>
+    <p>Por exemplo: com peças nos dois cantos de cima do quadrado de fora, pôr uma terceira no meio desse lado fecha um moinho.</p>
+    <h3>Fim</h3>
+    <p>Perde quem fica com 2 peças ou não tem como mover. Se passarem 30 lances seguidos sem ninguém tirar peça, ganha quem tem mais peças, e é empate se for igual. Quando alguém está com 3 peças, basta passar 10 rodadas (20 lances).</p>
+    <h3>Desafio do dia</h3>
+    <p>Cada um já começa com 4 peças no tabuleiro, numa posição sorteada que é igual para todo mundo, e você joga contra o computador médio. Pode tentar quantas vezes quiser até a meia-noite.</p>
+  </section>
+</main>
+
+<!-- ============ SALA ONLINE ============ -->
+<section id="lobby" class="hidden"><div class="lobbybox" id="lobbyBody"></div></section>
+
+<!-- ============ JOGO ============ -->
+<main id="game" class="hidden">
+  <div class="topo"><button class="link" id="btnMenu">Menu</button><b id="titulo"></b><button class="link" id="btnRegras">Regras</button></div>
+  <div class="jogadores"><div class="pcard" id="pc0"></div><div class="pcard" id="pc1"></div></div>
+  <div class="netbar hidden" id="netbar"></div>
+  <div id="tab"></div>
+  <div class="painel" id="painel" aria-live="polite"></div>
+</main>
+
+<dialog id="modal"></dialog>
+<div id="toast" role="status"></div>
+
+<script>
+'use strict';
+/* =====================================================================
+   Trilha: mesmo aparelho, contra o computador, desafio do dia e online.
+   Regras e computador são funções puras e autocontidas: também rodam
+   num Web Worker montado com toString().
+   ===================================================================== */
+
+/* Os 24 pontos: três quadrados (anel 0 por fora), 8 pontos cada, em sentido horário a partir do
+   canto de cima à esquerda. Os pontos ímpares são meios de lado e ligam um anel ao outro. */
+function geo(){
+  if (geo.g) return geo.g;
+  const P = [[0,0],[1,0],[2,0],[2,1],[2,2],[1,2],[0,2],[0,1]];
+  const xy = [], viz = Array.from({length:24}, () => []), moinhos = [];
+  for (let r = 0; r < 3; r++) for (let k = 0; k < 8; k++){
+    const i = r*8 + k;
+    xy.push([r + P[k][0]*(3 - r), r + P[k][1]*(3 - r)]);
+    viz[i].push(r*8 + (k+1) % 8, r*8 + (k+7) % 8);
+    if (k % 2){ if (r > 0) viz[i].push(i - 8); if (r < 2) viz[i].push(i + 8); }
+  }
+  for (let r = 0; r < 3; r++) for (let k = 0; k < 8; k += 2) moinhos.push([r*8 + k, r*8 + k + 1, r*8 + (k+2) % 8]);
+  for (let k = 1; k < 8; k += 2) moinhos.push([k, 8 + k, 16 + k]);
+  const doPonto = Array.from({length:24}, (_, i) => moinhos.filter(m => m.includes(i)));
+  return geo.g = {xy, viz, moinhos, doPonto};
+}
+
+/* Estado: b[24] com -1 livre, 0 claras, 1 escuras; mao = peças ainda por colocar; cur = de quem é a
+   vez; quieto = lances seguidos sem captura depois que os dois acabaram de colocar. */
+function novoEstado(cur){ return {b:Array(24).fill(-1), mao:[9,9], cur, quieto:0}; }
+
+function regras(){
+  const {viz, doPonto} = geo();
+  const LIMITE_QUIETO = 30, LIMITE_TRES = 20;        // lances sem captura; 20 = 10 rodadas, quando alguém está com 3 peças
+  const conta = (b, p) => { let k = 0; for (const x of b) if (x === p) k++; return k; };
+  const emMoinho = (b, i) => doPonto[i].some(m => m.every(j => b[j] === b[i]));
+  const fecha = (b, i, p) => doPonto[i].some(m => m.every(j => j === i || b[j] === p));
+  function removiveis(b, p){                         // peças de p que o outro pode tirar
+    const todas = [], fora = [];
+    for (let i = 0; i < 24; i++) if (b[i] === p){ todas.push(i); if (!emMoinho(b, i)) fora.push(i); }
+    return fora.length ? fora : todas;
+  }
+  /* Destinos de uma peça de s.cur, ou da mão (f = -1). */
+  function destinos(s, f){
+    const p = s.cur;
+    if (f < 0) return s.mao[p] ? s.b.flatMap((x, i) => x < 0 ? [i] : []) : [];
+    if (s.mao[p] || s.b[f] !== p) return [];
+    if (conta(s.b, p) === 3) return s.b.flatMap((x, i) => x < 0 ? [i] : []);   // voo
+    return viz[f].filter(j => s.b[j] < 0);
+  }
+  /* Todas as jogadas completas {f, t, r}: f = -1 ao colocar; r = peça tirada, ou -1. */
+  function jogadas(s){
+    const p = s.cur, out = [];
+    const origens = s.mao[p] ? [-1] : s.b.flatMap((x, i) => x === p ? [i] : []);
+    for (const f of origens) for (const t of destinos(s, f)){
+      const b = s.b.slice(); if (f >= 0) b[f] = -1; b[t] = p;
+      if (fecha(b, t, p)) for (const r of removiveis(b, 1 - p)) out.push({f, t, r});
+      else out.push({f, t, r:-1});
+    }
+    return out;
+  }
+  function aplica(s, m){
+    const p = s.cur, b = s.b.slice(), mao = s.mao.slice();
+    if (m.f >= 0) b[m.f] = -1; else mao[p]--;
+    b[m.t] = p;
+    if (m.r >= 0) b[m.r] = -1;
+    const movendo = !mao[0] && !mao[1];
+    return {b, mao, cur:1 - p, quieto: m.r >= 0 || !movendo ? 0 : s.quieto + 1};
+  }
+  const total = (s, p) => conta(s.b, p) + s.mao[p];
+  /* Fim, visto na vez de s.cur: {venc: 0 | 1 | -1 empate, por}. */
+  function fim(s){
+    const p = s.cur;
+    if (total(s, p) < 3) return {venc:1 - p, por:'pecas'};
+    if (!s.mao[p] && !jogadas(s).length) return {venc:1 - p, por:'travado'};
+    const tres = !s.mao[0] && !s.mao[1] && (conta(s.b, 0) === 3 || conta(s.b, 1) === 3);
+    if (s.quieto >= (tres ? LIMITE_TRES : LIMITE_QUIETO)){
+      const a = total(s, 0), c = total(s, 1);
+      return {venc: a === c ? -1 : a > c ? 0 : 1, por: tres ? 'tres' : 'quieto'};
+    }
+    return null;
+  }
+  return {conta, emMoinho, fecha, removiveis, destinos, jogadas, aplica, fim, total};
+}
+
+/* Computador. nivel 1 fácil (quase ao acaso, mas fecha moinho quando vê), 2 médio (olha 2 lances),
+   3 difícil (poda alfa-beta, aprofundando até acabar o tempo `ms`). rnd desempata.
+   Medido: o médio vence o fácil 20 a 0; o difícil vence o médio 8 a 2. */
+function pensa(s, nivel, rnd, ms){
+  const R = regras(), {moinhos} = geo();
+  const js = R.jogadas(s), pick = a => a[Math.floor(rnd() * a.length)];
+  if (js.length === 1) return js[0];
+  if (nivel === 1){
+    const cap = js.filter(m => m.r >= 0);
+    return cap.length && rnd() < .7 ? pick(cap) : pick(js);
+  }
+  const VIT = 100000;
+  function avalia(e, p){                             // do ponto de vista de p
+    const q = 1 - p, b = e.b;
+    let v = (R.total(e, p) - R.total(e, q)) * 100;
+    for (const m of moinhos){
+      let a = 0, c = 0, vazio = 0;
+      for (const i of m) b[i] === p ? a++ : b[i] === q ? c++ : vazio++;
+      if (a === 3) v += 12; else if (c === 3) v -= 12;
+      if (a === 2 && vazio === 1) v += 18; else if (c === 2 && vazio === 1) v -= 18;
+    }
+    if (!e.mao[0] && !e.mao[1]){
+      const mob = x => { let k = 0; for (let i = 0; i < 24; i++) if (b[i] === x) k += R.destinos(Object.assign({}, e, {cur:x}), i).length; return k; };
+      v += (mob(p) - mob(q)) * 3;
+    }
+    return v;
+  }
+  const limite = Date.now() + ms, tt = new Map();
+  let nos = 0, estourou = false;
+  function busca(e, prof, alfa, beta, alt){         // negamax: valor para e.cur
+    const f = R.fim(e);
+    if (f) return f.venc === -1 ? 0 : f.venc === e.cur ? VIT - alt : -VIT + alt;
+    if (prof === 0) return avalia(e, e.cur);
+    if ((++nos & 1023) === 0 && Date.now() > limite){ estourou = true; return 0; }
+    const chave = e.b.join('') + e.mao + e.cur + (e.quieto > 15 ? e.quieto : '');
+    const h = tt.get(chave);
+    if (h && h.prof >= prof){
+      if (h.tipo === 0) return h.v;
+      if (h.tipo === 1 && h.v >= beta) return h.v;
+      if (h.tipo === 2 && h.v <= alfa) return h.v;
+    }
+    const lista = R.jogadas(e);
+    lista.sort((a, b) => (b.r >= 0) - (a.r >= 0));
+    if (h && h.melhor){ const k = lista.findIndex(m => m.f === h.melhor.f && m.t === h.melhor.t && m.r === h.melhor.r); if (k > 0) lista.unshift(lista.splice(k, 1)[0]); }
+    let melhor = -Infinity, bm = null; const a0 = alfa;
+    for (const m of lista){
+      const v = -busca(R.aplica(e, m), prof - 1, -beta, -alfa, alt + 1);
+      if (estourou) return 0;
+      if (v > melhor){ melhor = v; bm = m; }
+      if (v > alfa) alfa = v;
+      if (alfa >= beta) break;
+    }
+    tt.set(chave, {prof, v:melhor, tipo: melhor <= a0 ? 2 : melhor >= beta ? 1 : 0, melhor:bm});
+    return melhor;
+  }
+  // raiz: todas as jogadas com valor exato; sorteia entre as melhores
+  let escolha = js;
+  const maxProf = nivel === 2 ? 2 : 12;
+  for (let prof = 1; prof <= maxProf; prof++){
+    const vals = [];
+    for (const m of js){
+      const v = -busca(R.aplica(s, m), prof - 1, -Infinity, Infinity, 1);
+      if (estourou) break;
+      vals.push([v, m]);
+    }
+    if (estourou) break;
+    const top = Math.max(...vals.map(x => x[0]));
+    escolha = vals.filter(x => x[0] === top).map(x => x[1]);
+    js.sort((a, b) => (escolha.includes(b) ? 1 : 0) - (escolha.includes(a) ? 1 : 0));
+    if (Math.abs(top) > VIT / 2) break;              // já viu o fim
+  }
+  return pick(escolha);
+}
+
+function seeded(n){ return () => { n = (n + 0x6D2B79F5) | 0; let t = Math.imul(n ^ (n >>> 15), 1 | n); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+/* ------------------------------------------------------------------ */
+/* Utilidades e o que fica guardado no aparelho                        */
+/* ------------------------------------------------------------------ */
+const R = regras(), GEO = geo();
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const load = (k, def) => { try { return Object.assign({}, def, JSON.parse(localStorage.getItem('trilha.' + k))); } catch { return Object.assign({}, def); } };
+const save = (k, v) => { try { localStorage.setItem('trilha.' + k, JSON.stringify(v)); } catch {} };
+const plural = (k, um, mais) => `${k} ${k === 1 ? um : mais}`;
+const LEVELS = {easy:1, mid:2, hard:3}, NOME_NIVEL = {easy:'fácil', mid:'médio', hard:'difícil'};
+const COR = ['claras', 'escuras'];
+
+let cfg = load('cfg', {opp:'mid', first:'0', name:''});
+let G = null;          // partida: {s, opp, sel, pend, ult, fim, hist, dia}
+let NET = null, JOIN_CODE = null;
+
+/* ------------------------------------------------------------------ */
+/* Tela inicial                                                        */
+/* ------------------------------------------------------------------ */
+function renderSetup(){
+  $('#cfgOpp').value = cfg.opp; $('#cfgFirst').value = cfg.first; $('#cfgName').value = cfg.name;
+  $('#primeiroRow').classList.toggle('hidden', cfg.opp === 'human');
+  renderDaily();
+}
+function readSetup(){
+  cfg = {opp:$('#cfgOpp').value, first:$('#cfgFirst').value, name:$('#cfgName').value.replace(/\s+/g, ' ').trim().slice(0, 18)};
+  save('cfg', cfg);
+}
+$('#cfgOpp').onchange = () => { readSetup(); renderSetup(); };
+$('#cfgFirst').onchange = $('#cfgName').onchange = readSetup;
+$('#btnStart').onclick = () => {
+  readSetup();
+  const f = cfg.opp === 'human' || cfg.first === 'r' ? (Math.random() < .5 ? 0 : 1) : +cfg.first;
+  nova({opp:cfg.opp, s:novoEstado(f)});
+};
+
+function show(id){ for (const s of ['#setup','#lobby','#game']) $(s).classList.toggle('hidden', s !== id); scrollTo(0, 0); }
+function modal(html, buttons){
+  const d = $('#modal');
+  d.innerHTML = html + `<div class="row">${buttons.map((b,i) => `<button class="btn ${b.cls || ''}" data-i="${i}">${b.label}</button>`).join('')}</div>`;
+  d.querySelectorAll('[data-i]').forEach(el => el.onclick = () => { d.close(); buttons[+el.dataset.i].fn?.(); });
+  d.showModal(); d.scrollTop = 0;
+}
+let toastT = 0;
+function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); }
+$('#btnRegras').onclick = () => modal(`<div class="regras">${$('#regras').innerHTML}</div>`, [{label:'Entendi', cls:'primary'}]);
+
+/* ------------------------------------------------------------------ */
+/* Partida                                                             */
+/* ------------------------------------------------------------------ */
+const vsAI = () => G && G.opp in LEVELS;
+const isAI = p => vsAI() && p === 1;
+const isGuest = () => NET?.role === 'guest';
+const actor = () => G && !G.fim ? G.s.cur : null;
+const canAct = () => !!G && !G.fim && !G.pensando && (NET ? actor() === NET.seat : !isAI(G.s.cur));
+const nome = p => NET ? (NET.names[p] || `Jogador ${p + 1}`) : vsAI() ? (p ? 'Computador' : 'Você') : `Jogador ${p + 1}`;
+
+function nova(o){
+  G = Object.assign({sel:-1, pend:null, ult:null, fim:null, hist:[], pensando:false}, o);
+  G.fim = R.fim(G.s);
+  show('#game'); render(); aiTurn();
+}
+function toMenu(){ G = null; renderSetup(); show('#setup'); }
+$('#btnMenu').onclick = () => {
+  if (NET) return askLeaveRoom();
+  if (!G || G.fim || !G.hist.length || G.dia) return toMenu();
+  modal('<h2>Voltar ao menu?</h2><p>Esta partida será encerrada.</p>', [{label:'Continuar jogando'}, {label:'Encerrar', cls:'primary', fn:toMenu}]);
+};
+
+/* O que está no tabuleiro agora, com a jogada pela metade (antes de escolher a peça a tirar). */
+function tabuleiro(){
+  const b = G.s.b.slice();
+  if (G.pend){ if (G.pend.f >= 0) b[G.pend.f] = -1; b[G.pend.t] = G.s.cur; }
+  return b;
+}
+/* Um toque num ponto, de quem está na vez. Usado pela tela e pelo anfitrião (jogadas do convidado). */
+function toque(i){
+  if (!G || G.fim || !Number.isInteger(i) || i < 0 || i > 23) return;
+  const s = G.s, p = s.cur;
+  if (G.pend){
+    if (R.removiveis(tabuleiro(), 1 - p).includes(i)) joga({f:G.pend.f, t:G.pend.t, r:i});
+    return;
+  }
+  const ir = f => {
+    if (!R.destinos(s, f).includes(i)) return false;
+    const b = s.b.slice(); if (f >= 0) b[f] = -1; b[i] = p;
+    if (R.fecha(b, i, p)){ G.pend = {f, t:i}; G.sel = -1; render(); }
+    else joga({f, t:i, r:-1});
+    return true;
+  };
+  if (s.mao[p]){ ir(-1); return; }
+  if (s.b[i] === p){ G.sel = G.sel === i ? -1 : i; render(); return; }
+  if (G.sel >= 0) ir(G.sel);
+}
+function joga(m){
+  const p = G.s.cur;
+  G.hist.push(G.s);
+  G.s = R.aplica(G.s, m); G.ult = Object.assign({p}, m);
+  G.sel = -1; G.pend = null;
+  G.fim = R.fim(G.s);
+  if (G.fim && G.dia) endDaily(G.fim.venc === 0);
+  render(); aiTurn();
+}
+async function aiTurn(){
+  if (!G || G.fim || !isAI(G.s.cur)) return;
+  const g = G; g.pensando = true; render();
+  const seed = g.dia ? g.dia * 1000 + g.hist.length : Math.floor(Math.random() * 1e9);
+  const [m] = await Promise.all([pensaNoWorker(g.s, LEVELS[g.opp], seed), sleep(650)]);
+  if (G !== g) return;
+  g.pensando = false;
+  joga(m);
+}
+/* Roda pensa num Web Worker para não travar a tela. */
+function pensaNoWorker(s, nivel, seed){
+  const ms = 900;
+  return new Promise(resolve => {
+    const local = () => setTimeout(() => resolve(pensa(s, nivel, seeded(seed), ms)), 30);
+    try {
+      const src = [geo, regras, pensa, seeded].join('\n') + '\nonmessage = e => postMessage(pensa(e.data[0], e.data[1], seeded(e.data[2]), e.data[3]));';
+      const wk = new Worker(URL.createObjectURL(new Blob([src], {type:'text/javascript'})));
+      wk.onmessage = e => { wk.terminate(); resolve(e.data); };
+      wk.onerror = e => { e.preventDefault?.(); wk.terminate(); local(); };
+      wk.postMessage([s, nivel, seed, ms]);
+    } catch { local(); }
+  });
+}
+function desfaz(){
+  if (!G || G.fim || NET || G.dia || G.pensando) return;
+  if (G.pend){ G.pend = null; render(); return; }
+  if (!G.hist.length) return;
+  do G.s = G.hist.pop(); while (isAI(G.s.cur) && G.hist.length);
+  if (isAI(G.s.cur)){ render(); aiTurn(); return; }        // o computador começou: ele joga de novo
+  G.ult = null; G.sel = -1; render();
+}
+function desiste(){
+  const p = NET ? NET.seat : vsAI() ? 0 : G.s.cur;
+  modal(`<h2>Desistir?</h2><p>A vitória vai para ${esc(nome(1 - p))}.</p>`, [{label:'Continuar'}, {label:'Desistir', cls:'primary', fn: () => {
+    if (isGuest()) return netAct({a:'concede'});
+    if (!G || G.fim) return;
+    G.fim = {venc:1 - p, por:'desistiu'}; G.pend = null; G.sel = -1;
+    if (G.dia) endDaily(false);
+    render();
+  }}]);
+}
+
+/* ------------------------------------------------------------------ */
+/* Tela do jogo                                                        */
+/* ------------------------------------------------------------------ */
+function boardSVG(){
+  const {xy, viz} = GEO, b = tabuleiro(), s = G.s, p = s.cur, eu = canAct();
+  let alvos = [], tirar = [], mexe = [];
+  if (eu){
+    if (G.pend) tirar = R.removiveis(b, 1 - p);
+    else if (s.mao[p]) alvos = R.destinos(s, -1);
+    else if (G.sel >= 0) alvos = R.destinos(s, G.sel);
+    else mexe = b.flatMap((x, i) => x === p && R.destinos(s, i).length ? [i] : []);
+  }
+  let h = `<svg viewBox="-.6 -.6 7.2 7.2" role="group" aria-label="Tabuleiro da trilha"><rect x="-.6" y="-.6" width="7.2" height="7.2" rx=".35" fill="var(--madeira)"/>`;
+  h += `<g stroke="var(--traco)" stroke-width=".07" fill="none" stroke-linecap="round">`;
+  for (let r = 0; r < 3; r++) h += `<rect x="${r}" y="${r}" width="${6 - 2*r}" height="${6 - 2*r}"/>`;
+  h += `<path d="M3 0V2M3 4V6M0 3H2M4 3H6"/></g>`;
+  // moinhos formados ficam marcados
+  for (const m of GEO.moinhos) if (b[m[0]] >= 0 && m.every(j => b[j] === b[m[0]])){
+    const [a, , c] = m.map(j => xy[j]);
+    h += `<line x1="${a[0]}" y1="${a[1]}" x2="${c[0]}" y2="${c[1]}" stroke="${b[m[0]] ? '#1a120b' : '#fff7e6'}" stroke-width=".16" stroke-linecap="round" opacity=".55"/>`;
+  }
+  for (let i = 0; i < 24; i++){
+    const [x, y] = xy[i], v = b[i];
+    const pode = alvos.includes(i) || tirar.includes(i) || mexe.includes(i) || (eu && !G.pend && !s.mao[p] && v === p);
+    const label = `Ponto ${i + 1}: ${v < 0 ? 'livre' : 'peça ' + COR[v].slice(0, -1)}${alvos.includes(i) ? ', pode ir' : tirar.includes(i) ? ', pode tirar' : ''}`;
+    h += `<g class="ponto${pode ? ' pode' : ''}" data-i="${i}" ${pode ? 'tabindex="0" role="button"' : 'role="img"'} aria-label="${label}">`;
+    h += `<circle cx="${x}" cy="${y}" r=".46" fill="transparent"/>`;
+    if (v < 0) h += `<circle cx="${x}" cy="${y}" r=".11" fill="var(--traco)"/>`;
+    else {
+      const ult = G.ult && G.ult.t === i;
+      h += `<circle cx="${x}" cy="${y}" r=".34" fill="${v ? 'var(--p1)' : 'var(--p0)'}" stroke="${v ? '#000' : '#7a6a55'}" stroke-width=".04"/>`
+        + `<circle cx="${x}" cy="${y}" r=".2" fill="none" stroke="${v ? '#ffffff22' : '#0000001a'}" stroke-width=".04"/>`;
+      if (ult) h += `<circle cx="${x}" cy="${y}" r=".07" fill="var(--ouro)"/>`;
+      if (i === G.sel) h += `<circle cx="${x}" cy="${y}" r=".42" fill="none" stroke="var(--ouro)" stroke-width=".07"/>`;
+    }
+    if (G.ult && G.ult.r === i && v < 0) h += `<path d="M${x-.13} ${y-.13}l.26 .26m0 -.26l-.26 .26" stroke="var(--vermelho)" stroke-width=".07" stroke-linecap="round"/>`;
+    if (alvos.includes(i)) h += `<circle class="alvo" cx="${x}" cy="${y}" r=".16"/>`;
+    if (tirar.includes(i)) h += `<circle class="tirar" cx="${x}" cy="${y}" r=".43"/>`;
+    h += `<circle class="foco" cx="${x}" cy="${y}" r=".46" fill="none" stroke="none"/></g>`;
+  }
+  return h + '</svg>';
+}
+function pcardHTML(p){
+  const s = G.s, n = R.conta(G.s.b, p);
+  return `<span class="bola" style="background:var(--p${p})"></span><div style="min-width:0"><div class="nm">${esc(nome(p))}</div>
+    <small>${isAI(p) ? `${NOME_NIVEL[G.opp]} · ` : ''}${s.mao[p] ? `${s.mao[p]} na mão · ` : ''}${n} no tabuleiro</small></div>`;
+}
+function render(){
+  for (const p of [0, 1]){ const el = $('#pc' + p); el.innerHTML = pcardHTML(p); el.classList.toggle('vez', !G.fim && G.s.cur === p); }
+  $('#tab').innerHTML = boardSVG();
+  $('#titulo').textContent = G.dia ? `Desafio nº ${G.dia}` : NET ? `Sala ${NET.code}` : '';
+  renderNetbar();
+  $('#painel').innerHTML = G.fim ? fimHTML() : jogoHTML();
+  queueSnap();
+}
+const btn = (act, label, cls = '') => `<button class="btn ${cls}" data-act="${act}">${label}</button>`;
+function jogoHTML(){
+  const s = G.s, p = s.cur, eu = canAct();
+  const quem = NET ? (p === NET.seat ? 'Sua vez' : `Vez de ${esc(nome(p))}`) : vsAI() ? (p ? 'Vez do computador' : 'Sua vez') : `Vez do jogador ${p + 1} (${COR[p]})`;
+  let dica;
+  if (!eu) dica = G.pensando ? 'Pensando<span>.</span><span>.</span><span>.</span>' : `Esperando ${esc(nome(p))}<span>.</span><span>.</span><span>.</span>`;
+  else if (G.pend) dica = `Moinho! Toque numa peça ${COR[1 - p].slice(0, -1)} para tirar.`;
+  else if (s.mao[p]) dica = 'Toque num ponto livre para colocar uma peça.';
+  else if (G.sel >= 0) dica = R.conta(s.b, p) === 3 ? 'Com 3 peças, você voa: toque em qualquer ponto livre.' : 'Toque num ponto marcado para mover.';
+  else dica = 'Toque numa peça sua para mover.';
+  const quieto = !s.mao[0] && !s.mao[1] && s.quieto >= 10 ? ` ${plural(s.quieto, 'lance', 'lances')} sem captura.` : '';
+  const local = !NET && !G.dia && (G.hist.length || G.pend) && !G.pensando;
+  return `<h2>${quem}</h2><p class="${eu ? '' : 'thinking'}">${dica}${quieto}</p>
+    <div class="row">${local ? btn('undo', 'Desfazer') : ''}${(NET ? NET.seat === 0 || NET.seat === 1 : !G.pensando) ? btn('concede', 'Desistir') : ''}</div>`;
+}
+const POR = {pecas:p => `${nome(p)} ficou com 2 peças.`, travado:p => `${nome(p)} ficou sem jogada.`, desistiu:p => `${nome(p)} desistiu.`,
+  tres:() => '10 rodadas sem captura com alguém de 3 peças.', quieto:() => '30 lances sem captura.'};
+function fimHTML(){
+  const f = G.fim, w = f.venc, perdedor = 1 - w;
+  const txt = esc(POR[f.por](f.por === 'tres' || f.por === 'quieto' ? 0 : perdedor)) + (f.por === 'tres' || f.por === 'quieto' ? (w < 0 ? ' Mesmo número de peças: empate.' : ' Ganha quem tem mais peças.') : '');
+  if (G.dia) return dailyResultHTML(w === 0, txt);
+  const titulo = w < 0 ? 'Empate' : NET ? (w === NET.seat ? 'Você venceu!' : NET.seat === 'spec' ? `${esc(nome(w))} venceu!` : `${esc(nome(w))} venceu`) : vsAI() ? (w ? 'O computador venceu' : 'Você venceu!') : `Jogador ${w + 1} venceu!`;
+  const acoes = NET ? (NET.role === 'host' ? btn('rematch', 'Nova partida', 'primary') : `<p class="thinking">Esperando ${esc(NET.names[0])} começar outra<span>.</span><span>.</span><span>.</span></p>`)
+    : btn('again', 'Jogar de novo', 'primary') + btn('menu', 'Menu');
+  return `<h2>${titulo}</h2><p>${txt}</p><div class="row">${acoes}</div>`;
+}
+$('#painel').addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b || !G) return;
+  ({undo:desfaz, concede:desiste, menu:toMenu, share:shareDaily, rematch:newMatchOnline, takeSeat:() => netAct({a:'takeSeat'}),
+    again: () => G.dia ? startDaily() : $('#btnStart').click()})[b.dataset.act]();
+});
+$('#netbar').addEventListener('click', e => { if (e.target.closest('[data-act=takeSeat]')) netAct({a:'takeSeat'}); });
+function tocou(el){
+  if (!canAct()) return;
+  const i = +el.dataset.i;
+  isGuest() ? netAct({a:'tap', i}) : toque(i);
+}
+$('#tab').addEventListener('click', e => { const el = e.target.closest('.ponto'); if (el) tocou(el); });
+$('#tab').addEventListener('keydown', e => {
+  const el = e.target.closest('.ponto');
+  if (el && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); tocou(el); }
+});
+
+/* ------------------------------------------------------------------ */
+/* Desafio do dia: 4 peças de cada já no tabuleiro, numa posição       */
+/* sorteada igual para todos, contra o computador médio, com sorteios  */
+/* do computador também iguais. Copiado do ConectCor: mesmo today() e  */
+/* mesmo formato {dia, tent, venceu, seq, ult}, que o catálogo lê.     */
+/* ------------------------------------------------------------------ */
+const today = () => Math.floor((Date.now() - 3*3600e3) / 864e5) - 20797;   // nº 1 = 11/12/2026, vira à meia-noite de Brasília
+/* Ninguém começa com moinho nem com duas numa linha e a terceira livre. */
+function posicaoDo(n){
+  const rnd = seeded(n * 7919);
+  for (;;){
+    const s = novoEstado(0);
+    for (let k = 0; k < 8; k++){
+      const livres = s.b.flatMap((x, i) => x < 0 ? [i] : []);
+      s.b[livres[Math.floor(rnd() * livres.length)]] = k % 2;
+    }
+    if (GEO.moinhos.some(m => [0, 1].some(p => m.filter(j => s.b[j] === p).length === 2 && m.some(j => s.b[j] < 0) || m.every(j => s.b[j] === p)))) continue;
+    s.mao = [5, 5];
+    return s;
+  }
+}
+function loadDaily(n){                            // {dia, tent, venceu (nº da tentativa), seq, ult (dia da última vitória)}
+  const d = load('dia', {}), ult = d.ult || 0, seq = ult >= n - 1 ? d.seq || 0 : 0;
+  return d.dia === n ? {dia:n, tent:d.tent || 0, venceu:d.venceu || 0, seq, ult} : {dia:n, tent:0, venceu:0, seq, ult};
+}
+const days = k => plural(k, 'dia', 'dias');
+function miniSVG(s){
+  const {xy} = GEO;
+  return `<svg width="76" height="76" viewBox="-.6 -.6 7.2 7.2" aria-hidden="true" style="flex:none"><rect x="-.6" y="-.6" width="7.2" height="7.2" rx=".5" fill="#c99a5b"/>
+    <g stroke="#3b2814" stroke-width=".12" fill="none"><rect width="6" height="6"/><rect x="1" y="1" width="4" height="4"/><rect x="2" y="2" width="2" height="2"/><path d="M3 0V2M3 4V6M0 3H2M4 3H6"/></g>
+    ${s.b.map((v, i) => v < 0 ? '' : `<circle cx="${xy[i][0]}" cy="${xy[i][1]}" r=".45" fill="${v ? '#2b2420' : '#f6eedf'}"/>`).join('')}</svg>`;
+}
+function renderDaily(){
+  const n = today(), d = loadDaily(n);
+  const st = d.venceu ? `Você venceu na ${d.venceu}ª tentativa. Amanhã tem outro.`
+    : d.tent ? `Ainda não venceu. Tentativas até agora: ${d.tent}.`
+    : 'Uma posição sorteada, igual para todo mundo, contra o computador médio. Você joga com as claras e começa.';
+  $('#daily').innerHTML = `${miniSVG(posicaoDo(n))}<div><h2>Desafio do dia nº ${n}</h2><p>${st}${d.seq ? ` Sequência: ${days(d.seq)}.` : ''}</p></div>
+    <button class="btn${d.venceu ? '' : ' primary'}" id="btnDaily">${d.venceu || d.tent ? 'Jogar de novo' : 'Jogar o desafio'}</button>`;
+  $('#btnDaily').onclick = startDaily;
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !G && !NET) renderDaily(); });
+function startDaily(){
+  const n = today(), d = loadDaily(n);
+  if (!d.venceu){ d.tent++; save('dia', d); }
+  nova({opp:'mid', s:posicaoDo(n), dia:n});
+}
+function endDaily(won){
+  const d = loadDaily(G.dia);
+  if (!won || d.venceu || !d.tent) return;
+  d.venceu = d.tent; d.seq = d.ult === G.dia - 1 ? d.seq + 1 : 1; d.ult = G.dia;
+  save('dia', d);
+}
+function dailyResultHTML(won, txt){
+  const d = loadDaily(G.dia);
+  return won ? `<h2>Desafio nº ${G.dia} vencido!</h2><p>${txt} Você venceu na ${d.venceu}ª tentativa. Sequência: ${days(d.seq)}.</p>
+      <div class="row">${btn('share', 'Compartilhar', 'primary')}${btn('again', 'Jogar de novo')}${btn('menu', 'Menu')}</div>`
+    : `<h2>${G.fim.venc < 0 ? 'Empate' : 'O computador venceu'}</h2><p>${txt} Dá para tentar de novo até a meia-noite.</p>
+      <div class="row">${btn('again', 'Tentar de novo', 'primary')}${btn('menu', 'Menu')}</div>`;
+}
+async function shareDaily(){
+  const d = loadDaily(G.dia), b = $('#painel [data-act=share]');
+  const text = `Trilha, desafio do dia nº ${G.dia}\nVenci o computador na ${d.venceu}ª tentativa, com ${plural(R.conta(G.s.b, 0), 'peça', 'peças')} no tabuleiro.${d.seq > 1 ? ` Sequência: ${days(d.seq)}.` : ''}\n${location.href.split(/[?#]/)[0]}`;
+  if (navigator.share) return navigator.share({text}).catch(() => {});
+  try { await navigator.clipboard.writeText(text); b.textContent = 'Resultado copiado'; } catch { b.textContent = 'O navegador não deixou copiar'; }
+}
+
+/* ------------------------------------------------------------------ */
+/* Online: conexão direta entre os aparelhos (WebRTC, via PeerJS).     */
+/* Copiado do ConectCor. Quem cria a sala é o anfitrião e joga com as  */
+/* claras: o jogo roda no aparelho dele, que manda o estado para todos.*/
+/* Os outros só mandam toques; o anfitrião confere se é a vez de quem  */
+/* tocou. Quem entra depois do jogador 2 fica na plateia.              */
+/* ------------------------------------------------------------------ */
+const PEERJS_URL = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
+const ROOM_PREFIX = 'enigmario-trilha-v1-';
+
+function loadPeerJS(){
+  if (window.Peer) return Promise.resolve();
+  return new Promise((res, rej) => {
+    const sc = document.createElement('script'); sc.src = PEERJS_URL; sc.onload = res;
+    sc.onerror = () => rej(new Error('Não deu para carregar a conexão online. Confira a internet.'));
+    document.head.appendChild(sc);
+  });
+}
+const roomCode = () => Array.from({length:5}, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)]).join('');
+const roomLink = code => location.href.split(/[?#]/)[0] + '?sala=' + code;
+function netFail(msg){ if (!NET) return; NET.error = msg; show('#lobby'); renderLobby(); }
+function netBroadcast(m){
+  if (NET?.role !== 'host') return;
+  for (const p of NET.people.values()) try { if (p.conn.open) p.conn.send(m); } catch {}
+}
+function netAct(m){ try { if (NET?.conn?.open) NET.conn.send(Object.assign({t:'act'}, m)); } catch {} }
+const meuNome = () => cfg.name || 'Jogador 1';
+
+/* ---------- anfitrião ---------- */
+async function createRoom(){
+  NET = {role:'host', seat:0, code:null, peer:null, names:[meuNome(), null], people:new Map(), first:Math.random() < .5 ? 0 : 1};
+  show('#lobby'); renderLobby();
+  try { await loadPeerJS(); } catch (e){ return netFail(e.message); }
+  const open = left => {
+    if (!NET || NET.role !== 'host') return;
+    const code = roomCode(), peer = new Peer(ROOM_PREFIX + code);
+    NET.peer = peer;
+    peer.on('open', () => { if (NET?.peer !== peer) return; NET.code = code; renderLobby(); });
+    peer.on('connection', conn => {
+      conn.on('data', m => hostReceive(conn, m));
+      conn.on('close', () => hostDrop(conn));
+      conn.on('error', () => hostDrop(conn));
+    });
+    peer.on('error', err => {
+      if (NET?.peer !== peer) return;
+      if (err.type === 'unavailable-id' && left > 0){ peer.destroy(); return open(left - 1); }
+      if (!NET.code) netFail('Não deu para criar a sala (' + err.type + '). Confira a internet e tente de novo.');
+    });
+    peer.on('disconnected', () => { if (NET?.peer === peer && !peer.destroyed) setTimeout(() => !peer.destroyed && peer.reconnect(), 2000); });
+  };
+  open(3);
+}
+const seatFree = () => NET?.role === 'host' && ![...NET.people.values()].some(p => p.seat === 1);
+function hostReceive(conn, m){
+  if (!m || typeof m !== 'object' || NET?.role !== 'host') return;
+  if (m.t === 'hello'){
+    if (NET.people.has(conn.peer)) return;
+    const nm = String(m.name || '').replace(/\s+/g, ' ').trim().slice(0, 18) || 'Visitante';
+    const seat = seatFree() ? 1 : 'spec';
+    NET.people.set(conn.peer, {conn, name:nm, seat});
+    if (seat === 1) NET.names[1] = nm;
+    conn.send({t:'welcome', seat, code:NET.code});
+    lobbyChanged();
+    if (G){ conn.send({t:'snap', s:snapshot()}); if (seat === 1) toast(`${nm} é o jogador 2`); }
+    return;
+  }
+  const who = NET.people.get(conn.peer);
+  if (who && m.t === 'act') hostAction(who, m);
+}
+function hostDrop(conn){
+  const who = NET?.role === 'host' && NET.people.get(conn.peer); if (!who) return;
+  NET.people.delete(conn.peer);
+  if (who.seat === 1 && G) toast(`${who.name} saiu. A vaga de jogador 2 está livre.`);
+  lobbyChanged();
+}
+function lobbyChanged(){
+  const people = [{name:NET.names[0], seat:0}, ...[...NET.people.values()].map(p => ({name:p.name, seat:p.seat}))];
+  netBroadcast({t:'lobby', people, names:NET.names});
+  if (G) render(); else renderLobby();
+}
+function hostAction(who, m){
+  if (m.a === 'takeSeat'){
+    if (who.seat === 'spec' && seatFree()){
+      who.seat = 1; NET.names[1] = who.name;
+      who.conn.send({t:'welcome', seat:1, code:NET.code});
+      lobbyChanged(); if (G) toast(`${who.name} é o jogador 2`);
+    }
+    return;
+  }
+  if (who.seat !== 1 || !G || G.fim) return;
+  if (m.a === 'tap' && actor() === 1) toque(m.i);
+  else if (m.a === 'concede'){ G.fim = {venc:0, por:'desistiu'}; G.pend = null; G.sel = -1; render(); }
+}
+function snapshot(){ return {s:G.s, sel:G.sel, pend:G.pend, ult:G.ult, fim:G.fim}; }
+let snapQueued = false;
+function queueSnap(){
+  if (NET?.role !== 'host' || !G || snapQueued) return;
+  snapQueued = true;
+  setTimeout(() => { snapQueued = false; if (NET?.role === 'host' && G) netBroadcast({t:'snap', s:snapshot()}); }, 40);
+}
+function newMatchOnline(){
+  if (NET?.role !== 'host') return;
+  const first = NET.first; NET.first = 1 - first;       // quem começa troca a cada partida
+  nova({opp:'net', s:novoEstado(first)});
+}
+
+/* ---------- convidado (jogador 2 ou plateia) ---------- */
+async function joinRoom(code, nm){
+  NET = {role:'guest', seat:null, code, names:['', ''], people:[], myName:nm};
+  show('#lobby'); renderLobby();
+  try { await loadPeerJS(); } catch (e){ return netFail(e.message); }
+  if (NET?.code !== code) return;
+  const peer = new Peer(); NET.peer = peer;
+  const notFound = 'Sala não encontrada. Confira o código e se quem criou a sala ainda está com o jogo aberto.';
+  peer.on('open', () => {
+    if (NET?.peer !== peer) return;
+    const conn = peer.connect(ROOM_PREFIX + code, {reliable:true});
+    NET.conn = conn;
+    const t = setTimeout(() => { if (NET?.conn === conn && NET.seat == null) netFail(notFound); }, 15000);
+    conn.on('open', () => conn.send({t:'hello', name:nm}));
+    conn.on('data', m => { clearTimeout(t); if (NET?.conn === conn) guestReceive(m); });
+    conn.on('close', () => { if (NET?.conn === conn) guestLost(); });
+    conn.on('error', () => { if (NET?.conn === conn) guestLost(); });
+  });
+  peer.on('error', err => {
+    if (NET?.peer !== peer) return;
+    if (err.type === 'peer-unavailable') netFail(notFound);
+    else if (NET.seat == null) netFail('Erro de conexão (' + err.type + '). Confira a internet e tente de novo.');
+  });
+}
+function guestReceive(m){
+  if (!m || typeof m !== 'object' || !isGuest()) return;
+  if (m.t === 'welcome'){ NET.seat = m.seat === 1 ? 1 : 'spec'; G ? render() : renderLobby(); }
+  else if (m.t === 'lobby'){
+    NET.people = (Array.isArray(m.people) ? m.people.slice(0, 50) : []).map(p => ({name:String(p?.name || '').slice(0, 18), seat:p?.seat === 0 || p?.seat === 1 ? p.seat : 'spec'}));
+    NET.names = [0, 1].map(i => String(m.names?.[i] || '').slice(0, 18));
+    G ? render() : renderLobby();
+  }
+  else if (m.t === 'snap'){ try { applySnapshot(m.s); } catch (e){ console.error('estado inválido', e); } }
+  else if (m.t === 'closed') guestLost('Quem criou a sala fechou a partida.');
+}
+/* O estado vem do anfitrião: confere a forma antes de usar. */
+function applySnapshot(x){
+  const pt = i => Number.isInteger(i) && i >= -1 && i < 24;
+  const s = x?.s;
+  if (!s || !Array.isArray(s.b) || s.b.length !== 24 || !s.b.every(v => v === -1 || v === 0 || v === 1)) throw new Error('tabuleiro');
+  if (!Array.isArray(s.mao) || !s.mao.every(k => Number.isInteger(k) && k >= 0 && k <= 9) || (s.cur !== 0 && s.cur !== 1)) throw new Error('mão');
+  const mv = m => m && pt(m.f) && pt(m.t) && (m.r === undefined || pt(m.r)) ? {f:m.f, t:m.t, r:m.r ?? -1, p:m.p === 1 ? 1 : 0} : null;
+  const fim = x.fim && [0, 1, -1].includes(x.fim.venc) && x.fim.por in POR ? {venc:x.fim.venc, por:x.fim.por} : null;
+  G = {opp:'net', s:{b:s.b.slice(), mao:s.mao.slice(), cur:s.cur, quieto:+s.quieto || 0}, sel:pt(x.sel) ? x.sel : -1, pend:mv(x.pend), ult:mv(x.ult), fim, hist:[], pensando:false};
+  if ($('#game').classList.contains('hidden')) show('#game');
+  render();
+}
+function guestLost(msg){
+  if (!isGuest() || NET.lost) return;
+  NET.lost = true;
+  const {code, myName} = NET;
+  modal(`<h2>Conexão perdida</h2><p>${esc(msg || 'A conexão com a sala caiu.')}</p>`, [
+    {label:'Sair', fn: () => leaveRoom()},
+    {label:'Reconectar', cls:'primary', fn: () => { leaveRoom(true); joinRoom(code, myName); }}]);
+}
+
+/* ---------- sair, tela da sala ---------- */
+function askLeaveRoom(){
+  const host = NET.role === 'host';
+  modal(host ? '<h2>Fechar a sala?</h2><p>A partida acaba para todo mundo.</p>' : '<h2>Sair da sala?</h2>',
+    [{label:'Continuar'}, {label:host ? 'Fechar sala' : 'Sair', cls:'primary', fn: () => leaveRoom()}]);
+}
+function leaveRoom(keepScreen){
+  const old = NET; NET = null;
+  if (old){
+    if (old.role === 'host') for (const p of old.people.values()) try { p.conn.send({t:'closed'}); } catch {}
+    setTimeout(() => { try { old.peer?.destroy(); } catch {} }, 300);
+  }
+  G = null;
+  if (!keepScreen){ JOIN_CODE = null; history.replaceState(null, '', location.href.split(/[?#]/)[0]); renderSetup(); show('#setup'); }
+}
+function peopleHTML(){
+  const list = NET.role === 'host'
+    ? [{name:NET.names[0], seat:0}, ...[...NET.people.values()].map(p => ({name:p.name, seat:p.seat}))]
+    : NET.people;
+  const label = s => s === 0 ? 'Claras' : s === 1 ? 'Escuras' : 'Plateia';
+  return `<ul class="people">${list.map(p => `<li><span class="seat s${p.seat}">${label(p.seat)}</span>${esc(p.name)}</li>`).join('')}</ul>`;
+}
+function renderNetbar(){
+  const bar = $('#netbar');
+  bar.classList.toggle('hidden', !NET);
+  if (!NET) return;
+  const me = NET.seat === 0 ? 'claras' : NET.seat === 1 ? 'escuras' : 'plateia';
+  const n = NET.role === 'host' ? NET.people.size + 1 : NET.people.length;
+  const take = NET.seat === 'spec' && !NET.people.some(p => p.seat === 1);
+  bar.innerHTML = `<span>Você: <b>${me}</b> · ${plural(n, 'pessoa', 'pessoas')} na sala</span>${take ? '<button class="btn small" data-act="takeSeat">Quero jogar</button>' : ''}`;
+}
+const dots = '<span>.</span><span>.</span><span>.</span>';
+function renderLobby(){
+  let h = '';
+  if (!NET){
+    h += `<h2>Entrar na sala <span class="code">${esc(JOIN_CODE || '')}</span></h2>
+      <label class="campo" style="margin-top:14px">Seu nome<input id="joinName" maxlength="18" value="${esc(cfg.name)}" placeholder="Como você quer aparecer"></label>
+      <div class="row"><button class="btn primary" data-l="join">Entrar</button><button class="btn" data-l="home">Voltar</button></div>`;
+  } else if (NET.error){
+    h += `<h2>Ops!</h2><div class="note">${esc(NET.error)}</div><div class="row"><button class="btn primary" data-l="leave">Voltar</button></div>`;
+  } else if (NET.role === 'host'){
+    if (!NET.code) h += `<h2>Criando a sala…</h2><p class="thinking">Conectando${dots}</p>`;
+    else {
+      h += `<h2>Sala criada!</h2><p>Mande este link para quem vai jogar ou assistir:</p>
+        <div class="linkbox"><input readonly value="${esc(roomLink(NET.code))}" aria-label="Link da sala"><button class="btn" data-l="copy">Copiar</button>${navigator.share ? '<button class="btn" data-l="share">Enviar</button>' : ''}</div>
+        <p class="muted">Ou passe o código <span class="code">${esc(NET.code)}</span>: na tela inicial, em Online, “Entrar”.</p>`;
+      h += peopleHTML();
+      h += `<div class="row"><button class="btn primary" data-l="start" ${seatFree() ? 'disabled' : ''}>${seatFree() ? 'Esperando o jogador 2…' : 'Começar partida'}</button><button class="btn" data-l="leave">Fechar sala</button></div>`;
+    }
+  } else if (NET.seat == null){
+    h += `<h2>Entrando na sala <span class="code">${esc(NET.code)}</span></h2><p class="thinking">Conectando${dots}</p>
+      <div class="row"><button class="btn" data-l="leave">Cancelar</button></div>`;
+  } else {
+    h += `<h2>Você está na sala <span class="code">${esc(NET.code)}</span></h2>
+      <p>${NET.seat === 1 ? 'Você joga com as <b>escuras</b>.' : 'Você está na <b>plateia</b> e vai assistir à partida ao vivo.'}</p>`;
+    h += peopleHTML();
+    h += `<p class="thinking" style="margin-top:14px">Esperando ${esc(NET.names[0] || 'quem criou a sala')} começar${dots}</p>
+      <div class="row">${NET.seat === 'spec' && !NET.people.some(p => p.seat === 1) ? '<button class="btn primary" data-l="seat">Quero jogar</button>' : ''}<button class="btn" data-l="leave">Sair da sala</button></div>`;
+  }
+  $('#lobbyBody').innerHTML = h;
+}
+$('#lobbyBody').addEventListener('click', async e => {
+  const b = e.target.closest('[data-l]'); if (!b || b.disabled) return;
+  const a = b.dataset.l;
+  if (a === 'join'){
+    const nm = $('#joinName').value.replace(/\s+/g, ' ').trim().slice(0, 18); if (!nm) return $('#joinName').focus();
+    cfg.name = nm; save('cfg', cfg); joinRoom(JOIN_CODE, nm);
+  }
+  else if (a === 'home' || a === 'leave') leaveRoom();
+  else if (a === 'start') newMatchOnline();
+  else if (a === 'seat') netAct({a:'takeSeat'});
+  else if (a === 'copy'){
+    const link = roomLink(NET.code);
+    try { await navigator.clipboard.writeText(link); } catch { const inp = $('#lobbyBody .linkbox input'); inp.select(); document.execCommand('copy'); }
+    b.textContent = 'Copiado!'; setTimeout(() => { b.textContent = 'Copiar'; }, 1500);
+  }
+  else if (a === 'share') navigator.share({title:'Trilha', text:'Vem jogar Trilha comigo!', url:roomLink(NET.code)}).catch(() => {});
+});
+$('#lobbyBody').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'joinName') $('#lobbyBody [data-l="join"]').click(); });
+$('#btnHost').onclick = () => {
+  readSetup();
+  if (!cfg.name) return $('#cfgName').focus();
+  createRoom();
+};
+$('#btnJoinCode').onclick = () => {
+  const code = $('#joinCode').value.trim().toUpperCase();
+  if (!/^[A-Z0-9]{5}$/.test(code)) return $('#joinCode').focus();
+  readSetup(); JOIN_CODE = code; show('#lobby'); renderLobby();
+};
+$('#joinCode').addEventListener('keydown', e => { if (e.key === 'Enter') $('#btnJoinCode').click(); });
+window.addEventListener('beforeunload', () => { if (NET?.role === 'host') netBroadcast({t:'closed'}); });
+
+renderSetup();
+{ // aberto por um link de sala: ?sala=CODIGO
+  const q = new URLSearchParams(location.search).get('sala');
+  if (q && /^[A-Za-z0-9]{5}$/.test(q)){ JOIN_CODE = q.toUpperCase(); show('#lobby'); renderLobby(); }
+}
+
+/* ---------- PWA: funciona sem internet e pode ser instalado como app ---------- */
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost'))
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+let installEvt = null;
+function renderInstall(){
+  const box = $('#installRow'), ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  box.classList.toggle('hidden', standalone || !(installEvt || ios));
+  box.innerHTML = installEvt ? '<button class="btn" id="btnInstall">Instalar o jogo</button><p>Fica com ícone na tela inicial e abre mesmo sem internet.</p>'
+    : '<p>Para instalar no iPhone ou iPad: no Safari, toque em Compartilhar e depois em Adicionar à Tela de Início.</p>';
+}
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; renderInstall(); });
+addEventListener('appinstalled', () => { installEvt = null; renderInstall(); });
+$('#installRow').onclick = async e => {
+  if (!e.target.closest('#btnInstall') || !installEvt) return;
+  installEvt.prompt(); await installEvt.userChoice.catch(() => {}); installEvt = null; renderInstall();
+};
+renderInstall();
+</script>
+</body>
+</html>
