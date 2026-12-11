@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14231f">
+<title>Passeio do Cavalo: quebra-cabeça e duelo de xadrez</title>
+<meta name="description" content="Leve o cavalo do xadrez por todas as casas sem repetir nenhuma, ou desafie o computador: quem ficar sem saída perde. Desafio novo todo dia.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/favicon-64.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Passeio do Cavalo">
+<style>
+:root{--bg:#14231f;--panel:#1d332d;--panel2:#274139;--line:#3a574d;--ink:#f6eedc;--muted:#aebfb3;
+  --clara:#ecdcb8;--escura:#bd8a58;--andada:#1b2e28;--ouro:#f5b93f;--verde:#1f7a4d;--p0:#f5b93f;--p1:#7cc4f5}
+*{box-sizing:border-box}
+html{overscroll-behavior-y:none;-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;min-height:100dvh;background:var(--bg);color:var(--ink);font:1rem/1.5 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);-webkit-tap-highlight-color:transparent}
+button,select,input{font:inherit;color:inherit}
+button{touch-action:manipulation}
+:focus-visible{outline:3px solid var(--ouro);outline-offset:2px}
+.hidden{display:none!important}
+h1,h2,h3{line-height:1.1;margin:0}
+p{margin:0}
+.btn{border:1px solid var(--line);background:var(--panel2);border-radius:12px;padding:10px 16px;font-weight:700;cursor:pointer;box-shadow:0 3px 0 #0a1411}
+.btn:active:not(:disabled){transform:translateY(3px);box-shadow:none}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.primary{background:var(--ouro);border-color:var(--ouro);color:#2a1d03}
+.link{border:0;background:none;padding:8px;color:var(--muted);text-decoration:underline;font-weight:600;cursor:pointer}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+
+/* ---------- tela inicial ---------- */
+#setup{max-width:680px;margin:0 auto;padding:18px 20px 40px}
+.hublink{display:inline-block;padding:6px 0;color:var(--muted);font-weight:600;font-size:.9rem}
+#setup h1{font-size:clamp(2.2rem,10vw,3.2rem);font-weight:900;letter-spacing:-.025em;margin:8px 0 10px}
+.tag{color:var(--muted);max-width:34em}
+.daily{display:flex;flex-wrap:wrap;gap:14px;align-items:center;background:var(--panel);border-radius:16px;padding:16px;margin:20px 0 28px}
+.daily>div{flex:1 1 180px}
+.daily h2{font-size:1.15rem}
+.daily p{color:var(--muted);font-size:.92rem;margin-top:4px}
+.campo{display:flex;flex-direction:column;gap:6px;font-weight:700}
+.campo select{border:1px solid var(--line);border-radius:10px;padding:11px 10px;background:var(--panel);width:100%;font-weight:600}
+fieldset{border:0;margin:20px 0 0;padding:0;min-width:0}
+legend{font-weight:700;padding:0;margin-bottom:8px}
+.galeria{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.galeria label{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px 10px;border-radius:12px;border:2px solid transparent;background:var(--panel);cursor:pointer;font-size:.85rem;font-weight:600;text-align:center;line-height:1.25}
+.galeria input{position:absolute;opacity:0;pointer-events:none}
+.galeria label:has(:checked){border-color:var(--ouro)}
+.galeria label:has(:focus-visible){outline:3px solid var(--ouro);outline-offset:2px}
+.galeria small{color:var(--muted);font-weight:500}
+.mini{display:block;flex:none}
+.ajuda{display:flex;gap:10px;align-items:center;margin-top:18px;min-height:32px;cursor:pointer}
+.ajuda input{width:20px;height:20px;accent-color:var(--ouro);flex:none}
+#setup>.row{margin-top:22px}
+#installRow{margin-top:20px;color:var(--muted);font-size:.9rem}
+#installRow p{margin-top:6px}
+.regras{margin-top:40px}
+.regras h2{font-size:1.4rem}
+.regras h3{font-size:1.05rem;margin-top:20px}
+.regras p{margin-top:8px;max-width:38em}
+
+/* ---------- jogo ---------- */
+#game{display:flex;flex-direction:column;align-items:center;gap:12px;padding:10px 12px 20px;min-height:100vh;min-height:100dvh}
+.topo{width:100%;max-width:640px;display:flex;justify-content:space-between;align-items:center}
+.topo b{font-size:1.15rem;font-variant-numeric:tabular-nums}
+#board{--lado:min(calc((100vw - 24px) / var(--w)),calc((100dvh - 250px) / var(--h)),76px);position:relative;display:grid;
+  grid-template-columns:repeat(var(--w),var(--lado));grid-auto-rows:var(--lado);margin:auto 0 0}
+.casa{border:0;padding:0;margin:0;border-radius:0;background:var(--clara);color:#2b2013;font-weight:800;font-size:calc(var(--lado)*.34);position:relative;cursor:default}
+.casa.e{background:var(--escura)}
+.casa.fora{visibility:hidden}
+.casa.pedra{background:repeating-linear-gradient(45deg,#0d1815 0 5px,#16261f 5px 10px)}
+.casa.andada{background:var(--andada);color:#8da598;box-shadow:inset 0 0 0 1px #2c463d;font-weight:600}
+.casa.d0{color:var(--p0)}
+.casa.d1{color:var(--p1)}
+.casa.pode{cursor:pointer}
+.casa.pode::before{content:attr(data-n);position:absolute;inset:27%;border-radius:50%;background:var(--verde);color:#fff;display:grid;place-items:center;font-size:calc(var(--lado)*.3)}
+.casa.inicio::before{inset:38%}
+.casa.pode:hover::before{background:#125c37}
+.casa.dica::before{background:#c2321f;box-shadow:0 0 0 calc(var(--lado)*.07) #c2321f55}
+.casa:focus-visible{z-index:3;outline-offset:-3px;outline-color:#125c37}
+.casa.andada:focus-visible{outline-color:var(--ouro)}
+#trilha{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#trilha polyline{fill:none;stroke:var(--ouro);stroke-opacity:.38;stroke-width:.07;stroke-linejoin:round;stroke-linecap:round}
+#cavalo{position:absolute;left:0;top:0;width:var(--lado);height:var(--lado);padding:calc(var(--lado)*.06);pointer-events:none;transition:transform .2s ease-out;z-index:2}
+#cavalo svg{display:block;width:100%;height:100%}
+@media(prefers-reduced-motion:reduce){#cavalo{transition:none}}
+.painel{width:100%;max-width:560px;margin:0 0 auto;min-height:150px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+.painel h2{font-size:1.3rem;margin-top:4px}
+.painel p{color:var(--muted)}
+.painel .row{justify-content:center}
+.v0{color:var(--p0)}
+.v1{color:var(--p1)}
+
+dialog{border:1px solid var(--line);border-radius:18px;background:var(--panel);color:var(--ink);max-width:600px;width:calc(100% - 28px);padding:22px;max-height:88dvh;overflow:auto}
+dialog::backdrop{background:#000a}
+dialog .regras{margin-top:0}
+dialog .row{margin-top:18px;justify-content:flex-end}
+</style>
+</head>
+<body>
+
+<!-- ============ TELA INICIAL ============ -->
+<main id="setup">
+  <a class="hublink" href="../">Todos os jogos</a>
+  <h1>Passeio do Cavalo</h1>
+  <p class="tag">Leve o cavalo por todas as casas sem repetir nenhuma. Ou dispute com alguém quem deixa o outro sem saída.</p>
+  <section class="daily" id="daily"></section>
+
+  <label class="campo">Jeito de jogar<select id="cfgModo">
+    <option value="solo">Passeio completo, sozinho</option>
+    <option value="easy">Duelo contra o computador fácil</option>
+    <option value="mid">Duelo contra o computador médio</option>
+    <option value="hard">Duelo contra o computador difícil</option>
+    <option value="human">Duelo entre duas pessoas, neste aparelho</option>
+  </select></label>
+  <fieldset><legend>Tabuleiro</legend><div class="galeria" id="galeria"></div></fieldset>
+  <label class="ajuda" id="ajudaRow"><input type="checkbox" id="cfgAjuda">Mostrar quantas saídas tem cada casa</label>
+  <div class="row"><button class="btn primary" id="btnStart">Começar</button></div>
+  <div class="hidden" id="installRow"></div>
+
+  <section class="regras" id="regras">
+    <h2>Como jogar</h2>
+    <p>O cavalo anda em L: duas casas numa direção e uma para o lado. Ele pula por cima de pedras e casas já usadas, mas não pode parar nelas.</p>
+    <h3>Passeio completo</h3>
+    <p>Escolha onde o cavalo começa e passe por todas as casas, uma vez em cada. Dá para desfazer à vontade; o resultado mostra quantas vezes você desfez e pediu dica. Se a última casa ficar a um salto da primeira, o passeio é fechado, o mais difícil de conseguir.</p>
+    <p>Por exemplo, o 5 × 5 tem 25 casas e o cavalo precisa começar numa casa clara, como os cantos ou o centro. Das escuras não existe solução, por isso o jogo só deixa começar onde dá.</p>
+    <p>Uma boa ideia é ir primeiro para a casa que tem menos saídas. As dos cantos só têm duas, e deixar para depois costuma travar o passeio.</p>
+    <h3>Duelo</h3>
+    <p>Os dois jogadores movem o mesmo cavalo, um salto por vez, e nenhuma casa pode ser usada de novo. Quem ficar sem salto na sua vez perde.</p>
+    <p>Contra o computador, você sempre começa de uma posição em que dá para vencer, se não errar.</p>
+  </section>
+</main>
+
+<!-- ============ JOGO ============ -->
+<main id="game" class="hidden">
+  <div class="topo"><button class="link" id="btnMenu">Menu</button><b id="relogio"></b><button class="link" id="btnRegras">Regras</button></div>
+  <div id="board"></div>
+  <div class="painel" id="painel" aria-live="polite"></div>
+</main>
+
+<dialog id="modal"></dialog>
+
+<script>
+'use strict';
+/* =====================================================================
+   Passeio do Cavalo: passeio completo (solo), duelo e desafio do dia.
+   Tudo roda neste arquivo. Regras e computador são funções puras.
+   ===================================================================== */
+
+/* ------------------------------------------------------------------ */
+/* Tabuleiros: "." casa livre, "#" pedra, " " fora.                    */
+/* Todo começo permitido (`starts`) foi conferido com solveTour.       */
+/* ------------------------------------------------------------------ */
+const BOARDS = [
+  {id:'5x5', name:'5 × 5', map:['.....','.....','.....','.....','.....']},
+  {id:'6x6', name:'6 × 6', map:['......','......','......','......','......','......']},
+  {id:'rosca', name:'Rosquinha', map:['.......','.......','.......','...#...','.......','.......','.......']},
+  {id:'7x7', name:'7 × 7', map:['.......','.......','.......','.......','.......','.......','.......']},
+  {id:'cruz', name:'Cruz', map:['  ....  ','  ....  ','........','........','........','........','  ....  ','  ....  ']},
+  {id:'cantos', name:'Sem cantos', map:[' ...... ','........','........','........','........','........','........',' ...... ']},
+  {id:'janela', name:'Janela', map:['........','........','........','...##...','...##...','........','........','........']},
+  {id:'8x8', name:'8 × 8', map:['........','........','........','........','........','........','........','........']},
+  {id:'pedras', name:'Quatro pedras', map:['........','........','..#..#..','........','........','..#..#..','........','........']},
+  {id:'escada', name:'Escada', map:['.....   ','.....   ','......  ','........','........','  ......','   .....','   .....']},
+];
+/* Tabuleiro: casas livres e, para cada uma, as casas a um salto de cavalo. */
+function parseBoard(def){
+  const H = def.map.length, W = def.map[0].length, N = W*H;
+  const mask = [], nb = Array.from({length:N}, () => []);      // mask: 0 livre, 1 pedra, 2 fora
+  for (const row of def.map) for (const ch of row) mask.push(ch === '.' ? 0 : ch === '#' ? 1 : 2);
+  const cells = mask.flatMap((m,i) => m ? [] : [i]);
+  for (const i of cells) for (const [dr,dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]){
+    const r = Math.floor(i/W) + dr, c = i%W + dc;
+    if (r >= 0 && r < H && c >= 0 && c < W && !mask[r*W + c]) nb[i].push(r*W + c);
+  }
+  const shade = i => (Math.floor(i/W) + i%W) % 2;
+  const k = cells.filter(shade).length, half = cells.length - k;
+  // o cavalo alterna de cor: com uma casa a mais de uma cor, só dá para começar nela
+  const starts = cells.filter(i => k === half || shade(i) === (k > half ? 1 : 0));
+  return {id:def.id, name:def.name, W, H, mask, nb, cells, starts, shade};
+}
+
+/* Completa um passeio a partir do que já foi andado. Devolve o resto do caminho, null se não há,
+   ou undefined se o tempo acabou. */
+function solveTour(nb, cells, path, ms){
+  const deadline = Date.now() + ms, left = new Set(cells); for (const i of path) left.delete(i);
+  const deg = i => { let k = 0; for (const y of nb[i]) if (left.has(y)) k++; return k; };
+  let nodes = 0, limit = 0, stop = '';
+  const out = [];
+  function rec(cur){
+    if (!left.size) return true;
+    if (++nodes > limit){ stop = 'limite'; return false; }
+    if ((nodes & 63) === 0 && Date.now() > deadline){ stop = 'tempo'; return false; }
+    let ends = 0;                                  // casa com uma saída só pode ser a última; duas, acabou
+    for (const i of left){
+      const k = deg(i) + (nb[i].includes(cur) ? 1 : 0);
+      if (!k || (k === 1 && left.size > 1 && ++ends > 1)) return false;
+    }
+    const st = [left.values().next().value], seen = new Set(st);
+    while (st.length) for (const y of nb[st.pop()]) if (left.has(y) && !seen.has(y)){ seen.add(y); st.push(y); }
+    if (seen.size !== left.size) return false;
+    const ns = nb[cur].filter(y => left.has(y)).map(y => [deg(y) + Math.random()*.5, y]).sort((a,b) => a[0] - b[0]);
+    for (const [,y] of ns){
+      left.delete(y); out.push(y);
+      if (rec(y)) return true;
+      out.pop(); left.add(y);
+      if (stop) return false;
+    }
+    return false;
+  }
+  for (limit = 400; ; limit *= 2){
+    nodes = 0; stop = '';
+    if (rec(path[path.length-1])) return out;
+    if (!stop) return null;
+    if (stop === 'tempo') return undefined;
+  }
+}
+
+/* Duelo. Quem está em v (casas livres em `left`, sem v) ganha se algum salto leva a uma casa u que
+   NÃO está em todo emparelhamento máximo do que sobra: daí em diante você sempre tem resposta.
+   winningMoves devolve todos os saltos que ganham com jogo perfeito. */
+function matching(nb, left){                       // tamanho do maior emparelhamento (o grafo é bipartido)
+  const mate = new Map(); let size = 0;
+  const grow = (v, seen) => {
+    for (const y of nb[v]) if (left.has(y) && !seen.has(y)){
+      seen.add(y);
+      if (!mate.has(y) || grow(mate.get(y), seen)){ mate.set(y, v); return true; }
+    }
+    return false;
+  };
+  return {run(side){ for (const v of left) if (side(v) && grow(v, new Set())) size++; return size; }};
+}
+function winningMoves(b, left, v){
+  const size = s => matching(b.nb, s).run(i => b.shade(i) === 0), full = size(left);
+  return b.nb[v].filter(u => { if (!left.has(u)) return false; const s = new Set(left); s.delete(u); return size(s) === full; });
+}
+const MID_SEES = 14;                               // com quantas casas livres o médio passa a calcular até o fim
+function aiMove(b, left, v, level, rnd){
+  const moves = b.nb[v].filter(u => left.has(u)), pick = a => a[Math.floor(rnd()*a.length)];
+  if (!moves.length) return -1;
+  const exits = u => b.nb[u].filter(y => left.has(y)).length;
+  if (level === 1){                                // fácil: quase ao acaso, mas enxerga a vitória na hora
+    const now = moves.filter(u => !exits(u));
+    return now.length && rnd() < .6 ? pick(now) : pick(moves);
+  }
+  const sees = level === 3 || left.size <= MID_SEES;
+  if (sees){
+    const win = winningMoves(b, left, v);
+    if (win.length) return pick(win);
+    // perdido contra jogo perfeito: escolhe onde a pessoa tem menos respostas certas
+    const score = u => { const s = new Set(left); s.delete(u); return winningMoves(b, s, u).length / exits(u); };
+    const sc = moves.map(u => [score(u), u]), min = Math.min(...sc.map(x => x[0]));
+    return pick(sc.filter(x => x[0] === min).map(x => x[1]));
+  }
+  const ok = moves.filter(u => exits(u) && !b.nb[u].some(y => left.has(y) && !b.nb[y].some(z => z !== u && left.has(z))));
+  return pick(ok.length ? ok : moves);             // médio longe do fim: só evita perder na jogada seguinte
+}
+
+/* ------------------------------------------------------------------ */
+/* Utilidades e o que fica guardado no aparelho                        */
+/* ------------------------------------------------------------------ */
+const $ = s => document.querySelector(s);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const seeded = n => () => { n = (n + 0x6D2B79F5) | 0; let t = Math.imul(n ^ (n >>> 15), 1 | n); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+const load = (k, def) => { try { return Object.assign({}, def, JSON.parse(localStorage.getItem('passeio-do-cavalo.' + k))); } catch { return Object.assign({}, def); } };
+const save = (k, v) => { try { localStorage.setItem('passeio-do-cavalo.' + k, JSON.stringify(v)); } catch {} };
+const boardOf = id => parseBoard(BOARDS.find(d => d.id === id) || BOARDS[0]);
+const fmt = ms => { const s = Math.floor(ms/1000); return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`; };
+const plural = (k, um, mais) => `${k} ${k === 1 ? um : mais}`;
+const LEVELS = {easy:1, mid:2, hard:3};
+const KNIGHT = '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M17 57h33c1-15 0-26-6-34-4-6-10-9-16-10l-3-7-5 7c-3 4-5 9-9 16-2 4-4 7-3 10 1 4 5 5 8 3l4-3c3 0 6-1 9-3-1 8-12 10-12 21z" fill="#fffaf0" stroke="#1c1408" stroke-width="3" stroke-linejoin="round"/><circle cx="23" cy="23" r="2.4" fill="#1c1408"/><path d="M36 19c6 6 9 15 8 27" fill="none" stroke="#1c1408" stroke-width="2.4" stroke-linecap="round"/></svg>';
+
+let cfg = load('cfg', {modo:'solo', board:'5x5', ajuda:true});
+let M = null;        // partida: {tipo, b, path, left, cur, ...}
+
+/* ------------------------------------------------------------------ */
+/* Tela inicial                                                        */
+/* ------------------------------------------------------------------ */
+function miniSVG(b, px, at){
+  const k = Math.max(b.W, b.H);
+  return `<svg class="mini" width="${px}" height="${px}" viewBox="${(b.W-k)/2} ${(b.H-k)/2} ${k} ${k}" aria-hidden="true">${b.cells.map(i =>
+    `<rect x="${i%b.W}" y="${Math.floor(i/b.W)}" width="1.02" height="1.02" fill="${i === at ? '#1f7a4d' : b.shade(i) ? '#bd8a58' : '#ecdcb8'}"/>`).join('')}</svg>`;
+}
+function renderSetup(){
+  const rec = load('rec', {});
+  $('#cfgModo').value = cfg.modo; $('#cfgAjuda').checked = cfg.ajuda;
+  $('#ajudaRow').classList.toggle('hidden', cfg.modo !== 'solo');
+  $('#galeria').innerHTML = BOARDS.map(d => {
+    const r = rec[d.id];
+    return `<label><input type="radio" name="tab" value="${d.id}" ${d.id === cfg.board ? 'checked' : ''}>${miniSVG(parseBoard(d), 56)}<span>${d.name}${cfg.modo === 'solo' && r ? `<br><small>${fmt(r.t)}</small>` : ''}</span></label>`;
+  }).join('');
+  renderDaily();
+}
+function readSetup(){
+  cfg = {modo:$('#cfgModo').value, ajuda:$('#cfgAjuda').checked, board:$('#galeria input:checked').value};
+  save('cfg', cfg);
+}
+$('#cfgModo').onchange = () => { readSetup(); renderSetup(); };
+$('#cfgAjuda').onchange = $('#galeria').onchange = readSetup;
+$('#btnStart').onclick = () => { readSetup(); cfg.modo === 'solo' ? startSolo() : startDuel(); };
+
+function show(id){ for (const s of ['#setup','#game']) $(s).classList.toggle('hidden', s !== id); scrollTo(0, 0); }
+function modal(html, buttons){
+  const d = $('#modal');
+  d.innerHTML = html + `<div class="row">${buttons.map((b,i) => `<button class="btn ${b.cls || ''}" data-i="${i}">${b.label}</button>`).join('')}</div>`;
+  d.querySelectorAll('[data-i]').forEach(el => el.onclick = () => { d.close(); buttons[+el.dataset.i].fn?.(); });
+  d.showModal(); d.scrollTop = 0;
+}
+$('#btnRegras').onclick = () => modal(`<div class="regras">${$('#regras').innerHTML}</div>`, [{label:'Entendi', cls:'primary'}]);
+function toMenu(){ M = null; renderSetup(); show('#setup'); }
+$('#btnMenu').onclick = () => {
+  if (!M || M.fim || M.path.length < 2) return toMenu();
+  modal(`<h2>Voltar ao menu?</h2><p>${M.tipo === 'solo' ? 'Este passeio' : 'Este duelo'} será encerrado.</p>`,
+    [{label:'Continuar jogando'}, {label:'Encerrar', cls:'primary', fn:toMenu}]);
+};
+
+/* ------------------------------------------------------------------ */
+/* Partida                                                             */
+/* ------------------------------------------------------------------ */
+function newMatch(o){
+  M = Object.assign({path:[], left:new Set(o.b.cells), cur:0, fim:null, ms:0, undo:0, dicas:0, dica:-1, msg:''}, o);
+  const b = M.b, el = $('#board');
+  el.style.setProperty('--w', b.W); el.style.setProperty('--h', b.H);
+  el.innerHTML = b.mask.map((m,i) => m === 0 ? `<button class="casa" data-i="${i}"></button>` : `<span class="casa ${m === 1 ? 'pedra' : 'fora'}"></span>`).join('')
+    + `<svg id="trilha" viewBox="0 0 ${b.W} ${b.H}"><polyline/></svg><div id="cavalo">${KNIGHT}</div>`;
+  show('#game');
+}
+function startSolo(){
+  newMatch({tipo:'solo', b:boardOf(cfg.board), ajuda:cfg.ajuda});
+  render();
+}
+/* Contra o computador, a pessoa fica sempre do lado que tem como vencer. */
+function placeDuel(start, vsAI, rnd){
+  M.path = [start]; M.left.delete(start);
+  M.cur = vsAI ? (winningMoves(M.b, M.left, start).length ? 0 : 1) : rnd() < .5 ? 0 : 1;
+  render(); aiTurn();
+}
+function startDuel(){
+  const b = boardOf(cfg.board);
+  newMatch({tipo:'duelo', b, opp:cfg.modo});
+  placeDuel(b.cells[Math.floor(Math.random()*b.cells.length)], cfg.modo !== 'human', Math.random);
+}
+const vsAI = () => M.opp in LEVELS;
+const isAI = p => M.tipo === 'duelo' && vsAI() && p === 1;
+const legal = () => !M.path.length ? M.b.starts : M.b.nb[M.path[M.path.length-1]].filter(i => M.left.has(i));
+
+function go(i){
+  M.path.push(i); M.left.delete(i); M.dica = -1; M.msg = '';
+  if (M.tipo === 'solo'){ if (!M.left.size) endSolo(); }
+  else { M.cur = 1 - M.cur; if (!legal().length) endDuel(1 - M.cur); }
+  render();
+}
+$('#board').addEventListener('click', e => {
+  const el = e.target.closest('[data-i]'); if (!el || !M || M.fim || isAI(M.cur)) return;
+  const i = +el.dataset.i;
+  if (!legal().includes(i)) return;
+  go(i); aiTurn();
+});
+async function aiTurn(){
+  if (M.fim || !isAI(M.cur)) return;
+  const m = M;
+  await sleep(750);
+  if (M !== m) return;
+  const rnd = m.dia ? seeded(m.dia * 1000 + m.path.length) : Math.random;   // no desafio, responde igual para todos
+  go(aiMove(m.b, m.left, m.path[m.path.length-1], LEVELS[m.opp], rnd));
+}
+
+function undo(){
+  if (!M.path.length || M.fim) return;
+  M.left.add(M.path.pop()); M.undo++; M.dica = -1; M.msg = ''; render();
+}
+async function hint(){
+  const m = M, key = m.path.join();
+  m.dicas++; m.msg = 'Procurando um caminho…'; render();
+  const r = await work([m.b.nb, m.b.cells, m.path, 4000]);
+  if (M !== m || m.path.join() !== key) return;
+  m.msg = r ? 'A casa em vermelho ainda leva ao fim.' : r === null ? 'Daqui não dá mais para completar. Desfaça algumas casas.' : 'Não deu para descobrir a tempo. Ande ou desfaça uma casa e peça de novo.';
+  if (r) m.dica = r[0];
+  render();
+}
+/* Roda solveTour num Web Worker para não travar a tela. */
+function work(args){
+  return new Promise(resolve => {
+    const run = () => setTimeout(() => resolve(solveTour(...args)), 30);
+    try {
+      const wk = new Worker(URL.createObjectURL(new Blob([`${solveTour}\nonmessage = e => postMessage(solveTour(...e.data));`], {type:'text/javascript'})));
+      wk.onmessage = e => { wk.terminate(); resolve(e.data); };
+      wk.onerror = e => { e.preventDefault?.(); wk.terminate(); run(); };
+      wk.postMessage(args);
+    } catch { run(); }
+  });
+}
+
+/* O relógio só anda com a página visível e depois da primeira casa. */
+let last = performance.now();
+setInterval(() => {
+  const now = performance.now(), d = now - last; last = now;
+  if (!M || M.tipo !== 'solo' || M.fim || !M.path.length || document.hidden) return;
+  M.ms += Math.min(d, 1000); $('#relogio').textContent = fmt(M.ms);
+}, 250);
+
+function endSolo(){
+  const rec = load('rec', {}), old = rec[M.b.id], now = {t:Math.round(M.ms), undo:M.undo, dicas:M.dicas};
+  M.fim = {fechado: M.b.nb[M.path[M.path.length-1]].includes(M.path[0]), old, novo: !old || now.t < old.t};
+  if (M.fim.novo){ rec[M.b.id] = now; save('rec', rec); }
+}
+function endDuel(winner){ M.fim = {winner}; if (M.dia) endDaily(winner === 0); }
+
+/* ------------------------------------------------------------------ */
+/* Tela do jogo                                                        */
+/* ------------------------------------------------------------------ */
+function render(){
+  const b = M.b, at = M.path[M.path.length-1], can = M.fim || isAI(M.cur) ? [] : legal(), order = new Map(M.path.map((i,k) => [i,k]));
+  const first = (M.cur + M.path.length - 1) % 2;                              // duelo: quem deu o primeiro salto
+  for (const el of $('#board').querySelectorAll('[data-i]')){
+    const i = +el.dataset.i, k = order.get(i), ok = can.includes(i);
+    el.className = 'casa' + (b.shade(i) ? ' e' : '') + (k != null ? ' andada' : '') + (ok ? ' pode' : '') + (ok && !M.path.length ? ' inicio' : '') + (i === M.dica ? ' dica' : '')
+      + (M.tipo === 'duelo' && k > 0 ? ` d${(first + k - 1) % 2}` : '');
+    el.textContent = k != null && i !== at ? (M.tipo === 'solo' ? k + 1 : k ? '●' : '') : '';
+    el.dataset.n = ok && M.ajuda && M.path.length ? b.nb[i].filter(y => M.left.has(y)).length : '';
+    el.setAttribute('aria-label', `Linha ${Math.floor(i/b.W)+1}, coluna ${i%b.W+1}${i === at ? ', cavalo' : k != null ? ', já usada' : ok ? ', pode ir' : ''}`);
+    el.tabIndex = ok ? 0 : -1;
+  }
+  $('#trilha polyline').setAttribute('points', M.tipo === 'solo' ? M.path.map(i => `${i%b.W+.5},${Math.floor(i/b.W)+.5}`).join(' ') : '');
+  $('#cavalo').classList.toggle('hidden', at == null);
+  if (at != null) $('#cavalo').style.transform = `translate(${at%b.W*100}%,${Math.floor(at/b.W)*100}%)`;
+  $('#relogio').textContent = M.tipo === 'solo' ? fmt(M.ms) : M.dia ? `Desafio nº ${M.dia}` : '';
+  $('#painel').innerHTML = M.tipo === 'solo' ? soloHTML() : duelHTML();
+}
+const btn = (act, label, cls = '', off = false) => `<button class="btn ${cls}" data-act="${act}" ${off ? 'disabled' : ''}>${label}</button>`;
+const extras = r => [r.undo ? plural(r.undo, 'casa desfeita', 'casas desfeitas') : '', r.dicas ? plural(r.dicas, 'dica', 'dicas') : ''].filter(Boolean).join(' e ') || 'sem desfazer nem pedir dica';
+function soloHTML(){
+  const n = M.path.length, tot = M.b.cells.length;
+  if (M.fim){
+    const f = M.fim;
+    return `<h2>${f.fechado ? 'Passeio fechado completo!' : 'Passeio completo!'}</h2>
+      <p>${tot} casas em ${fmt(M.ms)}, ${extras(M)}.${f.old ? f.novo ? ` Recorde novo! O anterior era ${fmt(f.old.t)}.` : ` Seu recorde é ${fmt(f.old.t)}, ${extras(f.old)}.` : ''}</p>
+      <div class="row">${btn('again','Jogar de novo','primary')}${btn('menu','Menu')}</div>`;
+  }
+  if (!n) return `<h2>Onde o cavalo começa?</h2><p>Toque numa das casas marcadas.</p><div class="row">${btn('sortear','Sortear')}</div>`;
+  const stuck = !legal().length;
+  return `<h2>${stuck ? 'O cavalo ficou sem saída' : `${n} de ${tot} casas`}</h2>
+    <p>${M.msg || (stuck ? `${tot - n === 1 ? 'Faltou 1 casa' : `Faltaram ${tot - n} casas`}. Desfaça e tente outro caminho.` : M.ajuda ? 'O número é quantas saídas a casa tem.' : 'Toque numa casa marcada.')}</p>
+    <div class="row">${btn('undo','Desfazer', stuck ? 'primary' : '')}${btn('hint','Dica','',stuck)}${btn('again','Recomeçar')}</div>`;
+}
+function duelHTML(){
+  const p = M.cur;
+  if (!M.fim) return `<h2 class="v${p}">${vsAI() ? p ? 'Vez do computador' : 'Sua vez' : `Vez do jogador ${p + 1}`}</h2>
+      <p>${isAI(p) ? 'Pensando…' : `${plural(legal().length, 'salto possível', 'saltos possíveis')}. Quem ficar sem saída perde.`}</p>`;
+  const w = M.fim.winner;
+  const txt = vsAI() ? (w ? 'Você ficou sem saída.' : 'O computador ficou sem saída.') : `O jogador ${2 - w} ficou sem saída.`;
+  if (M.dia) return dailyResultHTML(w === 0, txt);
+  return `<h2 class="v${w}">${vsAI() ? w ? 'O computador venceu' : 'Você venceu!' : `Jogador ${w + 1} venceu!`}</h2><p>${txt}</p>
+    <div class="row">${btn('again','Jogar de novo','primary')}${btn('menu','Menu')}</div>`;
+}
+$('#painel').addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b || b.disabled || !M) return;
+  ({undo, hint, menu:toMenu, share:shareDaily,
+    sortear: () => go(M.b.starts[Math.floor(Math.random()*M.b.starts.length)]),
+    again: () => M.dia ? startDaily() : M.tipo === 'solo' ? startSolo() : startDuel()})[b.dataset.act]();
+});
+
+/* ------------------------------------------------------------------ */
+/* Desafio do dia: um duelo contra o computador médio, igual para      */
+/* todos (tabuleiro, casa inicial, quem começa, respostas). Copiado do */
+/* ConectCor: mesmo today() e mesmo formato, que o catálogo do site lê.*/
+/* ------------------------------------------------------------------ */
+const DAILY_BOARDS = ['5x5','6x6','cruz','rosca','escada'];
+const today = () => Math.floor((Date.now() - 3*3600e3) / 864e5) - 20797;   // nº 1 = 11/12/2026, vira à meia-noite de Brasília
+function dailyOf(n){
+  const b = boardOf(DAILY_BOARDS[(n - 1) % DAILY_BOARDS.length]);
+  return {b, start: b.cells[Math.floor(seeded(n * 7919)() * b.cells.length)]};
+}
+function loadDaily(n){                            // {dia, tent, venceu (nº da tentativa), seq, ult (dia da última vitória)}
+  const d = load('dia', {}), ult = d.ult || 0, seq = ult >= n - 1 ? d.seq || 0 : 0;
+  return d.dia === n ? {dia:n, tent:d.tent || 0, venceu:d.venceu || 0, seq, ult} : {dia:n, tent:0, venceu:0, seq, ult};
+}
+const days = k => plural(k, 'dia', 'dias');
+function renderDaily(){
+  const n = today(), d = loadDaily(n), {b, start} = dailyOf(n);
+  const st = d.venceu ? `Você venceu na ${d.venceu}ª tentativa. Amanhã tem outro.`
+    : d.tent ? `Ainda não venceu. Tentativas até agora: ${d.tent}.`
+    : 'Um duelo contra o computador médio, igual para todo mundo. Quem ficar sem saída perde.';
+  $('#daily').innerHTML = `${miniSVG(b, 72, start)}<div><h2>Desafio do dia nº ${n}</h2><p>${st}${d.seq ? ` Sequência: ${days(d.seq)}.` : ''}</p></div>
+    <button class="btn${d.venceu ? '' : ' primary'}" id="btnDaily">${d.venceu || d.tent ? 'Jogar de novo' : 'Jogar o desafio'}</button>`;
+  $('#btnDaily').onclick = startDaily;
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !M) renderDaily(); });
+function startDaily(){
+  const n = today(), {b, start} = dailyOf(n), d = loadDaily(n);
+  if (!d.venceu){ d.tent++; save('dia', d); }
+  newMatch({tipo:'duelo', b, opp:'mid', dia:n});
+  placeDuel(start, true);
+}
+function endDaily(won){
+  const d = loadDaily(M.dia);
+  if (!won || d.venceu || !d.tent) return;
+  d.venceu = d.tent; d.seq = d.ult === M.dia - 1 ? d.seq + 1 : 1; d.ult = M.dia;
+  save('dia', d);
+}
+function dailyResultHTML(won, txt){
+  const d = loadDaily(M.dia);
+  return won ? `<h2 class="v0">Desafio nº ${M.dia} vencido!</h2><p>${txt} Você venceu na ${d.venceu}ª tentativa. Sequência: ${days(d.seq)}.</p>
+      <div class="row">${btn('share','Compartilhar','primary')}${btn('again','Jogar de novo')}${btn('menu','Menu')}</div>`
+    : `<h2 class="v1">O computador venceu</h2><p>${txt} Dá para vencer este desafio: tente de novo até a meia-noite.</p>
+      <div class="row">${btn('again','Tentar de novo','primary')}${btn('menu','Menu')}</div>`;
+}
+async function shareDaily(){
+  const d = loadDaily(M.dia), b = $('#painel [data-act=share]');
+  const text = `Passeio do Cavalo, desafio do dia nº ${M.dia}\nVenci o computador na ${d.venceu}ª tentativa.${d.seq > 1 ? ` Sequência: ${days(d.seq)}.` : ''}\n${location.href.split(/[?#]/)[0]}`;
+  if (navigator.share) return navigator.share({text}).catch(() => {});
+  try { await navigator.clipboard.writeText(text); b.textContent = 'Resultado copiado'; } catch { b.textContent = 'O navegador não deixou copiar'; }
+}
+
+renderSetup();
+
+/* ---------- PWA: funciona sem internet e pode ser instalado como app ---------- */
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost'))
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+let installEvt = null;
+function renderInstall(){
+  const box = $('#installRow'), ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  box.classList.toggle('hidden', standalone || !(installEvt || ios));
+  box.innerHTML = installEvt ? '<button class="btn" id="btnInstall">Instalar o jogo</button><p>Fica com ícone na tela inicial e abre mesmo sem internet.</p>'
+    : '<p>Para instalar no iPhone ou iPad: no Safari, toque em Compartilhar e depois em Adicionar à Tela de Início.</p>';
+}
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; renderInstall(); });
+addEventListener('appinstalled', () => { installEvt = null; renderInstall(); });
+$('#installRow').onclick = async e => {
+  if (!e.target.closest('#btnInstall') || !installEvt) return;
+  installEvt.prompt(); await installEvt.userChoice.catch(() => {}); installEvt = null; renderInstall();
+};
+renderInstall();
+</script>
+</body>
+</html>

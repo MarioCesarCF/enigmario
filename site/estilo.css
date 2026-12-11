@@ -1,0 +1,46 @@
+/* Páginas do hub. Os jogos têm o CSS deles e não usam este arquivo. */
+:root{--amarelo:#ffc933;--amarelo-claro:#ffdb75;--tinta:#1c1a3a;--tinta-suave:#4a4058;--mesa:#1c1a3a;--casa:#2b2854}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:var(--amarelo);color:var(--tinta);
+  font:1.0625rem/1.55 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+a{color:inherit;text-underline-offset:.2em}
+a:focus-visible{outline:3px solid var(--tinta);outline-offset:4px;border-radius:4px}
+.miolo{width:100%;max-width:1040px;margin:0 auto;padding:0 24px}
+main{flex:1}
+h1,h2{font-weight:900;letter-spacing:-.025em;line-height:1.02;margin:0;text-wrap:balance}
+
+/* ---------- catálogo ---------- */
+.abertura{padding-top:clamp(32px,6vw,64px);padding-bottom:clamp(28px,4vw,44px)}
+.abertura h1{font-size:clamp(2.4rem,8vw,4.5rem)}
+.abertura p{max-width:34em;margin:16px 0 0;font-size:1.15rem}
+.jogo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,5vw,64px);align-items:center;
+  padding-bottom:clamp(40px,7vw,80px)}
+.jogo h2{font-size:clamp(2rem,5vw,3rem)}
+.jogo p{margin:14px 0 0;max-width:32em}
+.modos{list-style:none;margin:18px 0 0;padding:0}
+.modos li{padding:7px 0;border-top:2px solid #1c1a3a2e}
+.jogo .dia{font-weight:700}
+.jogar{display:inline-block;margin-top:24px;padding:14px 26px;border-radius:12px;background:var(--tinta);color:#fff;
+  font-weight:800;font-size:1.1rem;text-decoration:none;box-shadow:0 5px 0 #b98a00}
+.jogar:hover{background:#2b2854}
+.jogar:active{transform:translateY(5px);box-shadow:none}
+.tabuleiro{display:block;width:100%;height:auto}
+.tabuleiro .linha{fill:none;stroke-width:16;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;animation:ligar .7s ease-in-out both}
+.tabuleiro .linha.longo{stroke-width:9;animation-duration:3s;animation-delay:.6s}
+@keyframes ligar{from{stroke-dashoffset:1;opacity:0}1%{opacity:1}to{stroke-dashoffset:0}}
+@media(prefers-reduced-motion:reduce){.tabuleiro .linha{animation:none}}
+/* no celular o texto vem antes, para o botão de jogar caber na primeira tela */
+@media(max-width:720px){.jogo{grid-template-columns:minmax(0,1fr)}.jogo>:first-child{order:1}.tabuleiro{max-width:420px}}
+
+/* ---------- páginas de texto ---------- */
+.texto{max-width:calc(38em + 48px);padding-top:40px;padding-bottom:56px}
+.texto h1{font-size:clamp(2rem,6vw,3rem);margin-top:28px}
+.texto h2{font-size:1.35rem;letter-spacing:-.01em;margin-top:34px}
+.texto p{margin:12px 0 0}
+
+/* ---------- rodapé ---------- */
+footer{background:var(--amarelo-claro)}
+footer .miolo{display:flex;flex-wrap:wrap;gap:4px 24px;padding-top:14px;padding-bottom:14px}
+footer a{padding:8px 0}
