@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#17181c">
+<title>Semáforo de Equações: adivinhe a conta em 6 chutes</title>
+<meta name="description" content="Descubra a equação escondida em até 6 chutes. Cada casa acende verde, amarelo ou vermelho. Desafio novo todo dia contra o computador.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/favicon-64.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Semáforo">
+<style>
+:root{--bg:#17181c;--panel:#22242a;--panel2:#2d3038;--line:#3d414b;--ink:#f4f1ea;--muted:#a9adb8;
+  --verde:#2b8a3e;--amarelo:#e8b10f;--vermelho:#8f1d22;--ouro:#e8b10f}
+*{box-sizing:border-box}
+html{overscroll-behavior-y:none;-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;min-height:100dvh;background:var(--bg);color:var(--ink);font:1rem/1.5 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);-webkit-tap-highlight-color:transparent}
+button,select,input{font:inherit;color:inherit}
+button{touch-action:manipulation}
+:focus-visible{outline:3px solid var(--ouro);outline-offset:2px}
+.hidden{display:none!important}
+h1,h2,h3{line-height:1.1;margin:0}
+p{margin:0}
+.btn{border:1px solid var(--line);background:var(--panel2);border-radius:12px;padding:10px 16px;font-weight:700;cursor:pointer;box-shadow:0 3px 0 #0b0c0e}
+.btn:active:not(:disabled){transform:translateY(3px);box-shadow:none}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.primary{background:var(--ouro);border-color:var(--ouro);color:#2a1d00}
+.link{border:0;background:none;padding:8px;color:var(--muted);text-decoration:underline;font-weight:600;cursor:pointer}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+
+/* ---------- casas ---------- */
+.t{width:var(--q);height:var(--q);border-radius:calc(var(--q)*.18);background:var(--panel);border:2px solid var(--line);display:grid;place-items:center;
+  font-weight:800;font-size:calc(var(--q)*.55);line-height:1;font-variant-numeric:tabular-nums;padding:0;color:var(--ink)}
+.t.c2{background:var(--verde);border-color:var(--verde);color:#fff}
+.t.c1{background:var(--amarelo);border-color:var(--amarelo);color:#2a1d00}
+.t.c0{background:var(--vermelho);border-color:var(--vermelho);color:#f1c9cb}
+.t.cheia{border-color:#6b707c}
+.t.cur{border-color:var(--ouro);box-shadow:0 0 0 2px var(--ouro) inset}
+.linha{display:flex;gap:var(--g)}
+.grade{--g:calc(var(--q)*.12);display:flex;flex-direction:column;gap:var(--g)}
+.linha.ativa .t{cursor:pointer}
+@keyframes vira{from{transform:rotateX(90deg)}to{transform:none}}
+.linha.nova .t{animation:vira .35s ease-out both}
+.linha.nova .t:nth-child(2){animation-delay:.06s}.linha.nova .t:nth-child(3){animation-delay:.12s}.linha.nova .t:nth-child(4){animation-delay:.18s}
+.linha.nova .t:nth-child(5){animation-delay:.24s}.linha.nova .t:nth-child(6){animation-delay:.3s}.linha.nova .t:nth-child(7){animation-delay:.36s}
+.linha.nova .t:nth-child(8){animation-delay:.42s}.linha.nova .t:nth-child(9){animation-delay:.48s}
+@keyframes treme{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.linha.treme{animation:treme .3s}
+@media(prefers-reduced-motion:reduce){.linha.nova .t,.linha.treme{animation:none}}
+
+/* ---------- tela inicial ---------- */
+#setup{max-width:680px;margin:0 auto;padding:18px 20px 40px}
+.hublink{display:inline-block;padding:6px 0;color:var(--muted);font-weight:600;font-size:.9rem}
+#setup h1{font-size:clamp(2.2rem,10vw,3.2rem);font-weight:900;letter-spacing:-.025em;margin:8px 0 10px}
+.tag{color:var(--muted);max-width:34em}
+.luzes{display:inline-flex;gap:6px;vertical-align:middle;margin-left:8px}
+.luzes i{width:.32em;height:.32em;border-radius:50%;display:block}
+.daily{display:flex;flex-wrap:wrap;gap:14px;align-items:center;background:var(--panel);border-radius:16px;padding:16px;margin:20px 0 22px}
+.daily>div{flex:1 1 200px}
+.daily h2{font-size:1.15rem}
+.daily p{color:var(--muted);font-size:.92rem;margin-top:4px}
+.solo{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between}
+.solo p{color:var(--muted);font-size:.92rem;flex:1 1 220px}
+#installRow{margin-top:20px;color:var(--muted);font-size:.9rem}
+#installRow p{margin-top:6px}
+.regras{margin-top:40px}
+.regras h2{font-size:1.4rem}
+.regras h3{font-size:1.05rem;margin-top:20px}
+.regras p,.regras ul{margin-top:8px;max-width:38em}
+.regras ul{padding-left:1.2em}
+.regras .grade{--q:30px;margin-top:10px}
+.regras .legenda{color:var(--muted);font-size:.92rem}
+
+/* ---------- jogo ---------- */
+#game{display:flex;flex-direction:column;align-items:center;gap:10px;padding:6px 12px 14px;min-height:100vh;min-height:100dvh}
+.topo{width:100%;max-width:560px;display:flex;justify-content:space-between;align-items:center}
+.topo b{font-size:1.05rem;font-variant-numeric:tabular-nums}
+#grade{--q:min(calc((100vw - 24px) / 9.96),48px,calc((100dvh - 300px) / 6.75));margin-top:auto}
+.painel{width:100%;max-width:520px;min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center}
+#game:has(#teclado.hidden) .painel{margin-bottom:auto}
+.painel h2{font-size:1.25rem}
+.painel p{color:var(--muted)}
+.painel .row{justify-content:center}
+.painel .grade{--q:22px;margin:4px 0}
+.placar{display:flex;gap:18px;justify-content:center;flex-wrap:wrap}
+.placar div{background:var(--panel);border-radius:12px;padding:8px 14px;min-width:120px}
+.placar b{display:block;font-size:1.3rem}
+.placar span{color:var(--muted);font-size:.85rem}
+#teclado{width:100%;max-width:520px;display:grid;grid-template-columns:repeat(10,1fr);gap:5px;margin-bottom:auto}
+#teclado button{height:50px;border:0;border-radius:8px;background:#4a4e59;font-weight:800;font-size:1.25rem;cursor:pointer;padding:0}
+#teclado button:active{filter:brightness(1.25)}
+#teclado .k2{grid-column:span 2;font-size:.95rem}
+#teclado .envia{background:var(--ouro);color:#2a1d00}
+#teclado .c2{background:var(--verde);color:#fff}
+#teclado .c1{background:var(--amarelo);color:#2a1d00}
+#teclado .c0{background:#2b2d33;color:#6f7380}
+
+dialog{border:1px solid var(--line);border-radius:18px;background:var(--panel);color:var(--ink);max-width:600px;width:calc(100% - 28px);padding:22px;max-height:88dvh;overflow:auto}
+dialog::backdrop{background:#000a}
+dialog .regras{margin-top:0}
+dialog .row{margin-top:18px;justify-content:flex-end}
+</style>
+</head>
+<body>
+
+<!-- ============ TELA INICIAL ============ -->
+<main id="setup">
+  <a class="hublink" href="../">Todos os jogos</a>
+  <h1>Semáforo de Equações<span class="luzes" aria-hidden="true"><i style="background:#c92a2a"></i><i style="background:#e8b10f"></i><i style="background:#2f9e44"></i></span></h1>
+  <p class="tag">O computador escondeu uma conta de 9 casas. Você tem 6 chutes para descobrir qual é, e cada casa acende verde, amarelo ou vermelho.</p>
+  <section class="daily" id="daily"></section>
+  <section class="solo">
+    <p id="soloInfo">Quer treinar? Jogue quantas partidas quiser, cada uma com uma conta nova.</p>
+    <button class="btn" id="btnSolo">Partida livre</button>
+  </section>
+  <div class="hidden" id="installRow"></div>
+
+  <section class="regras" id="regras">
+    <h2>Como jogar</h2>
+    <p>A equação escondida tem 9 casas, usa os algarismos de 0 a 9 e os sinais <b>+ − × ÷ ^ =</b>, e é verdadeira. A do computador é sempre uma conta seguida do resultado, como <b>9×8−12=60</b>.</p>
+    <p>Escreva 9 símbolos quaisquer e envie. O chute não precisa ser uma conta certa. Cada casa acende:</p>
+    <ul>
+      <li><b>verde</b> se o símbolo está nesse lugar;</li>
+      <li><b>amarelo</b> se ele aparece na equação, mas em outro lugar;</li>
+      <li><b>vermelho</b> se não aparece, ou se você usou mais cópias dele do que a equação tem.</li>
+    </ul>
+    <h3>Exemplo</h3>
+    <p>Se a equação fosse <b>9×8−12=60</b>, o chute <b>10×6−0=60</b> acenderia assim:</p>
+    <div class="grade" id="exemplo"></div>
+    <p class="legenda">O 1, o × e o − existem, mas em outro lugar. O 6 e um dos zeros já estão verdes no fim; como a equação só tem um 6 e um 0, as cópias a mais ficam vermelhas.</p>
+    <h3>As contas</h3>
+    <p>Vale a ordem de sempre: primeiro a potência (^), depois × e ÷, por último + e −, da esquerda para a direita. 2^3^2 é 2^9, ou seja, 512. Toda divisão precisa dar resultado inteiro, e nenhum número começa com 0.</p>
+    <h3>Desafio do dia</h3>
+    <p>Todo dia tem uma equação nova, igual para todo mundo, e o computador tenta descobrir a mesma. Você vence se acertar com menos chutes que ele ou com o mesmo número. É uma chance por dia, e o desafio fica salvo se você fechar a página no meio.</p>
+  </section>
+</main>
+
+<!-- ============ JOGO ============ -->
+<main id="game" class="hidden">
+  <div class="topo"><button class="link" id="btnMenu">Menu</button><b id="titulo"></b><button class="link" id="btnRegras">Regras</button></div>
+  <div class="grade" id="grade"></div>
+  <div class="painel" id="painel" aria-live="polite"></div>
+  <div id="teclado"></div>
+</main>
+
+<dialog id="modal"></dialog>
+
+<script>
+'use strict';
+/* =====================================================================
+   Semáforo de Equações: partida livre e desafio do dia.
+   Símbolos internos: 0-9 + - * / ^ =  (a tela mostra − × ÷).
+   Regras, gerador e computador são funções puras e autocontidas: as
+   do computador também rodam num Web Worker montado com toString().
+   ===================================================================== */
+const CASAS = 9, CHUTES = 6;
+
+/* Valor de um lado da equação (sem '='), ou null se não vale: número começando com 0, operador nas
+   pontas ou dobrado, divisão que não dá inteiro, divisão por zero, 0^0. Primeiro ^ (da direita para a
+   esquerda), depois × ÷, depois + −. Conta em Number; se passar do inteiro seguro, refaz em BigInt. */
+function avaliar(s){
+  const nums = [], ops = [];
+  let cur = '';
+  for (const ch of s){
+    if ('+-*/^'.includes(ch)){ nums.push(cur); ops.push(ch); cur = ''; }
+    else if (ch >= '0' && ch <= '9') cur += ch;
+    else return null;
+  }
+  nums.push(cur);
+  for (const n of nums) if (!n || (n.length > 1 && n[0] === '0')) return null;
+  const conta = big => {
+    const Z = big ? BigInt : Number, zero = Z(0), um = Z(1);
+    const ok = x => big || Number.isSafeInteger(x);
+    const vs = nums.map(n => Z(n)), os = ops.slice();
+    for (let i = os.length - 1; i >= 0; i--) if (os[i] === '^'){
+      const b = vs[i], e = vs[i+1];
+      if (b === zero && e === zero) return null;
+      let r;
+      if (b <= um || e === zero) r = e === zero ? um : b;
+      else if (e > Z(100000)) return null;                // nenhuma igualdade de 9 casas tem isso
+      else r = b ** e;
+      if (!ok(r)) return undefined;
+      vs.splice(i, 2, r); os.splice(i, 1);
+    }
+    for (let i = 0; i < os.length; ){
+      if (os[i] === '*' || os[i] === '/'){
+        const a = vs[i], b = vs[i+1];
+        let r;
+        if (os[i] === '*') r = a * b;
+        else { if (b === zero || a % b !== zero) return null; r = a / b; }
+        if (!ok(r)) return undefined;
+        vs.splice(i, 2, r); os.splice(i, 1);
+      } else i++;
+    }
+    let r = vs[0];
+    for (let i = 0; i < os.length; i++){ r = os[i] === '+' ? r + vs[i+1] : r - vs[i+1]; if (!ok(r)) return undefined; }
+    return big ? r : r + 0;                                // + 0 troca -0 por 0
+  };
+  const r = conta(false);
+  return r === undefined ? conta(true) : r;
+}
+
+/* Cores de um chute: 2 verde, 1 amarelo, 0 vermelho. Verdes primeiro; os amarelos vão da esquerda
+   para a direita até acabar o símbolo na secreta, e as cópias a mais (as da direita) ficam vermelhas. */
+function colorir(secreta, chute){
+  const c = [0,0,0,0,0,0,0,0,0], sobra = {};
+  for (let i = 0; i < 9; i++){
+    if (chute[i] === secreta[i]) c[i] = 2;
+    else sobra[secreta[i]] = (sobra[secreta[i]] || 0) + 1;
+  }
+  for (let i = 0; i < 9; i++) if (c[i] !== 2 && sobra[chute[i]] > 0){ c[i] = 1; sobra[chute[i]]--; }
+  return c;
+}
+
+/* Equação do computador: "conta = resultado", resultado de 1 a 4 algarismos, sem operando 0 e sem
+   ×1, ÷1, 1^ ou ^1; expoente até 12. rnd é o sorteio (com semente no desafio do dia). */
+function gerar(rnd){
+  const dig = de => String(de + Math.floor(rnd() * (10 - de)));
+  for (;;){
+    const r = 1 + Math.floor(rnd() * rnd() * 4), L = 8 - r;   // mais vezes resultado curto
+    let s = dig(1);
+    while (s.length < L){
+      const last = s[s.length-1];
+      if ('+-*/^'.includes(last)) s += dig(1);
+      else if (s.length < L - 1 && rnd() < 0.4) s += '+-*/*/^'[Math.floor(rnd() * 7)];   // × e ÷ em dobro: são os que o filtro mais descarta
+      else s += dig(0);
+    }
+    const toks = s.split(/([-+*/^])/);
+    if (toks.length < 3) continue;
+    let ruim = false;
+    for (let i = 1; i < toks.length; i += 2){
+      const a = toks[i-1], op = toks[i], b = toks[i+1];
+      if ((op === '*' || op === '/') && (a === '1' || b === '1')) ruim = true;
+      if (op === '^' && (a === '1' || b === '1' || +b > 12)) ruim = true;
+    }
+    if (ruim) continue;
+    const v = avaliar(s);
+    if (typeof v !== 'number' || v < 0 || String(v).length !== r) continue;
+    return s + '=' + v;
+  }
+}
+
+/* Chute do computador médio: uma equação "conta = resultado" que combina com o que ele viu, mas ele
+   esquece os amarelos (só usa o que está no lugar certo, o que não está naquela casa e o que não
+   existe). Usando tudo, acertava em 3,9 chutes na média; assim, em 4,5.
+   Busca em profundidade com sorteio, podando por casa e pelos símbolos que não existem. Começa com
+   pouco fôlego e recomeça com o dobro, para não ficar presa num começo ruim (como "98^97…").
+   hist: [[chute, cores]]. Devolve a equação, ou null se não existe ou se passou de `limite` nós. */
+function palpite(hist, rnd, limite){
+  const OP = '+-*/^';
+  const pode = Array.from({length:9}, () => new Set('0123456789+-*/^=')), max = {};
+  for (const [g, c] of hist){
+    const vistos = {};
+    for (let i = 0; i < 9; i++){
+      if (c[i] === 2) pode[i] = new Set([g[i]]); else pode[i].delete(g[i]);
+      if (c[i]) vistos[g[i]] = true;
+    }
+    for (let i = 0; i < 9; i++) if (!c[i] && !vistos[g[i]]) max[g[i]] = 0;
+  }
+  const confere = eq => hist.every(([g, c]) => c.every((x, i) => x === 2 ? eq[i] === g[i]
+    : eq[i] !== g[i] && (x || c.some((y, j) => y && g[j] === g[i]) || !eq.includes(g[i]))));
+  const mist = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const tamanhos = [1, 2, 3, 4].filter(r => {             // r = algarismos do resultado; '=' na casa 8 - r
+    if (!pode[8 - r].has('=')) return false;
+    for (let i = 9 - r; i < 9; i++) if (![...pode[i]].some(x => x >= '0' && x <= '9' && (x !== '0' || i > 9 - r || r === 1) && max[x] !== 0)) return false;
+    return true;
+  });
+  const casa = [];
+  let gasto = 0;
+  for (let folego = 400; gasto < limite; folego *= 2){
+    let nos = 0, achou = null;
+    const desce = (i, L, r) => {
+      if (++nos > folego) return true;
+      if (i === L){
+        const lhs = casa.join('');
+        if (!/[-+*/^]/.test(lhs)) return false;
+        const v = avaliar(lhs);
+        if (typeof v !== 'number' || v < 0 || String(v).length !== r) return false;
+        const eq = lhs + '=' + v;
+        if (confere(eq)){ achou = eq; return true; }
+        return false;
+      }
+      const ant = casa[i-1];
+      for (const s of mist(pode[i])){
+        if (s === '=' || max[s] === 0) continue;
+        if (OP.includes(s) && (i === 0 || i === L - 1 || OP.includes(ant))) continue;
+        if (!OP.includes(s) && ant === '0' && (i === 1 || OP.includes(casa[i-2]))) continue;   // número começando com 0
+        casa[i] = s;
+        if (desce(i + 1, L, r)) return true;
+      }
+      return false;
+    };
+    for (const r of mist(tamanhos)){
+      casa.length = 0;
+      if (desce(0, 8 - r, r)) break;
+    }
+    gasto += nos;
+    if (achou) return achou;
+    if (nos <= folego) return null;                       // procurou tudo e não há
+  }
+  return null;
+}
+
+function seeded(n){ return () => { n = (n + 0x6D2B79F5) | 0; let t = Math.imul(n ^ (n >>> 15), 1 | n); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+/* O computador joga a partida inteira contra `secreta`. Sempre a mesma com a mesma semente. */
+function jogarPC(secreta, semente){
+  const rnd = seeded(semente), hist = [];
+  while (hist.length < 6){
+    const g = (hist.length && palpite(hist, rnd, 3e5)) || gerar(rnd);   // o primeiro chute é uma conta sorteada
+    hist.push([g, colorir(secreta, g)]);
+    if (g === secreta) break;
+  }
+  return hist.map(h => h[0]);
+}
+
+/* ------------------------------------------------------------------ */
+/* Utilidades e o que fica guardado no aparelho                        */
+/* ------------------------------------------------------------------ */
+const $ = s => document.querySelector(s);
+const load = (k, def) => { try { return Object.assign({}, def, JSON.parse(localStorage.getItem('semaforo-de-equacoes.' + k))); } catch { return Object.assign({}, def); } };
+const save = (k, v) => { try { localStorage.setItem('semaforo-de-equacoes.' + k, JSON.stringify(v)); } catch {} };
+const plural = (k, um, mais) => `${k} ${k === 1 ? um : mais}`;
+const VER = {'*':'×', '/':'÷', '-':'−'};
+const ver = s => [...s].map(c => VER[c] || c).join('');
+const NOME_COR = ['vermelho', 'amarelo', 'verde'];
+const OPS_TECLADO = ['+','-','*','/','^','='];
+
+/* Uma linha de casas. cores: null (vazia/em edição) ou [0..2]. */
+function linhaHTML(txt, cores, extra = '', cur = -1){
+  let h = `<div class="linha ${extra}">`;
+  for (let i = 0; i < CASAS; i++){
+    const s = txt[i] || '', c = cores ? cores[i] : -1;
+    const cls = 't' + (c >= 0 ? ' c' + c : s ? ' cheia' : '') + (i === cur ? ' cur' : '');
+    const label = `Casa ${i + 1}: ${s ? ver(s) : 'vazia'}${c >= 0 ? ', ' + NOME_COR[c] : ''}`;
+    h += cur >= 0 ? `<button class="${cls}" data-i="${i}" aria-label="${label}">${ver(s)}</button>` : `<span class="${cls}" role="img" aria-label="${label}">${ver(s)}</span>`;
+  }
+  return h + '</div>';
+}
+
+function show(id){ for (const s of ['#setup','#game']) $(s).classList.toggle('hidden', s !== id); scrollTo(0, 0); }
+function modal(html, buttons){
+  const d = $('#modal');
+  d.innerHTML = html + `<div class="row">${buttons.map((b,i) => `<button class="btn ${b.cls || ''}" data-i="${i}">${b.label}</button>`).join('')}</div>`;
+  d.querySelectorAll('[data-i]').forEach(el => el.onclick = () => { d.close(); buttons[+el.dataset.i].fn?.(); });
+  d.showModal(); d.scrollTop = 0;
+}
+$('#btnRegras').onclick = () => modal(`<div class="regras">${$('#regras').innerHTML}</div>`, [{label:'Entendi', cls:'primary'}]);
+$('#exemplo').innerHTML = linhaHTML('10*6-0=60', colorir('9*8-12=60', '10*6-0=60'));
+
+/* ------------------------------------------------------------------ */
+/* Partida                                                             */
+/* M = {tipo:'livre'|'dia', secreta, chutes, cores, linha, cur, fim,   */
+/*      dia, pc (chutes do computador no desafio), msg}                */
+/* ------------------------------------------------------------------ */
+let M = null;
+function nova(o){
+  M = Object.assign({chutes:[], cores:[], linha:Array(CASAS).fill(''), cur:0, fim:false, msg:'', nova:false}, o);
+  M.cores = M.chutes.map(g => colorir(M.secreta, g));
+  M.fim = M.chutes.includes(M.secreta) || M.chutes.length >= CHUTES;
+  show('#game'); render();
+}
+function startLivre(){ nova({tipo:'livre', secreta:gerar(Math.random)}); }
+$('#btnSolo').onclick = startLivre;
+
+function toMenu(){ M = null; renderSetup(); show('#setup'); }
+$('#btnMenu').onclick = () => {
+  if (!M || M.fim || M.tipo === 'dia' || !M.chutes.length) return toMenu();
+  modal('<h2>Voltar ao menu?</h2><p>Esta partida será encerrada e conta como não acertada.</p>',
+    [{label:'Continuar jogando'}, {label:'Encerrar', cls:'primary', fn:() => { fimLivre(false); toMenu(); }}]);
+};
+
+function digita(s){
+  if (!M || M.fim) return;
+  M.linha[M.cur] = s; M.msg = '';
+  if (M.cur < CASAS - 1) M.cur++;
+  render();
+}
+function apaga(){
+  if (!M || M.fim) return;
+  if (!M.linha[M.cur] && M.cur > 0) M.cur--;
+  M.linha[M.cur] = ''; M.msg = '';
+  render();
+}
+function move(d){ if (M && !M.fim){ M.cur = Math.max(0, Math.min(CASAS - 1, M.cur + d)); render(); } }
+function envia(){
+  if (!M || M.fim) return;
+  if (M.linha.some(s => !s)){
+    M.msg = 'Preencha as 9 casas antes de enviar.'; render();
+    $('#grade .ativa')?.classList.add('treme');
+    return;
+  }
+  const g = M.linha.join('');
+  M.chutes.push(g); M.cores.push(colorir(M.secreta, g));
+  M.linha = Array(CASAS).fill(''); M.cur = 0; M.nova = true;
+  M.fim = g === M.secreta || M.chutes.length >= CHUTES;
+  if (M.tipo === 'dia') salvaDia(M);
+  else if (M.fim) fimLivre(g === M.secreta);
+  render();
+}
+
+function fimLivre(acertou){
+  const e = load('est', {jogos:0, acertos:0, soma:0});
+  e.jogos++; if (acertou){ e.acertos++; e.soma += M.chutes.length; }
+  save('est', e);
+}
+
+/* Teclado na tela e do aparelho */
+$('#teclado').innerHTML = [...'1234567890', ...OPS_TECLADO].map(s => `<button data-k="${s}" aria-label="${ver(s)}">${ver(s)}</button>`).join('')
+  + '<button class="k2" data-k="apaga">Apagar</button><button class="k2 envia" data-k="envia">Enviar</button>';
+$('#teclado').addEventListener('click', e => {
+  const k = e.target.closest('[data-k]')?.dataset.k; if (!k) return;
+  k === 'apaga' ? apaga() : k === 'envia' ? envia() : digita(k);
+});
+$('#grade').addEventListener('click', e => {
+  const el = e.target.closest('.ativa [data-i]'); if (!el || !M || M.fim) return;
+  M.cur = +el.dataset.i; render();
+});
+const TECLAS = {x:'*', X:'*', ':':'/', '÷':'/', '×':'*', '−':'-'};
+document.addEventListener('keydown', e => {
+  if (!M || M.fim || $('#modal').open || e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = TECLAS[e.key] || e.key;
+  if (/^[0-9+\-*/^=]$/.test(k)) digita(k);
+  else if (e.key === 'Backspace' || e.key === 'Delete') apaga();
+  else if (e.key === 'Enter') envia();
+  else if (e.key === 'ArrowLeft') move(-1);
+  else if (e.key === 'ArrowRight') move(1);
+  else return;
+  e.preventDefault();
+});
+
+/* ------------------------------------------------------------------ */
+/* Tela do jogo                                                        */
+/* ------------------------------------------------------------------ */
+function render(){
+  let h = '';
+  for (let r = 0; r < CHUTES; r++){
+    if (r < M.chutes.length) h += linhaHTML(M.chutes[r], M.cores[r], M.nova && r === M.chutes.length - 1 ? 'nova' : '');
+    else if (r === M.chutes.length && !M.fim) h += linhaHTML(M.linha, null, 'ativa', M.cur);
+    else h += linhaHTML('', null);
+  }
+  $('#grade').innerHTML = h;
+  M.nova = false;
+  $('#titulo').textContent = M.tipo === 'dia' ? `Desafio nº ${M.dia}` : M.fim ? '' : `Chute ${M.chutes.length + 1} de ${CHUTES}`;
+  // teclado: cada símbolo com a melhor cor já vista
+  const melhor = {};
+  M.chutes.forEach((g, r) => [...g].forEach((s, i) => { melhor[s] = Math.max(melhor[s] ?? -1, M.cores[r][i]); }));
+  for (const el of $('#teclado').querySelectorAll('[data-k]')){
+    const c = melhor[el.dataset.k];
+    if (el.dataset.k.length === 1) el.className = c >= 0 ? 'c' + c : '';
+  }
+  $('#teclado').classList.toggle('hidden', M.fim);
+  $('#painel').innerHTML = M.fim ? (M.tipo === 'dia' ? dailyResultHTML() : livreFimHTML()) : jogoHTML();
+}
+const btn = (act, label, cls = '') => `<button class="btn ${cls}" data-act="${act}">${label}</button>`;
+function jogoHTML(){
+  if (M.msg) return `<p>${M.msg}</p>`;
+  if (!M.chutes.length) return `<p>Escreva 9 símbolos e envie. Toque numa casa para mudar o que está nela.</p>`;
+  return M.tipo === 'dia' ? `<p>Chute ${M.chutes.length + 1} de ${CHUTES}.</p>` : `<p>${plural(CHUTES - M.chutes.length, 'chute sobrando', 'chutes sobrando')}.</p>`;
+}
+function livreFimHTML(){
+  const ok = M.chutes[M.chutes.length-1] === M.secreta, e = load('est', {jogos:0, acertos:0, soma:0});
+  const est = `Você acertou ${e.acertos} de ${plural(e.jogos, 'partida', 'partidas')}${e.acertos ? `, com ${(e.soma / e.acertos).toFixed(1).replace('.', ',')} chutes em média` : ''}.`;
+  return `<h2>${ok ? `Acertou em ${plural(M.chutes.length, 'chute', 'chutes')}!` : `A equação era ${ver(M.secreta)}`}</h2><p>${est}</p>
+    <div class="row">${btn('again','Jogar de novo','primary')}${btn('menu','Menu')}</div>`;
+}
+$('#painel').addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b || !M) return;
+  ({menu:toMenu, share:shareDaily, again:startLivre,
+    pc:() => modal(`<h2>O jogo do computador</h2><div class="grade" style="--q:28px;margin-top:12px">${M.pc.map(g => linhaHTML(g, colorir(M.secreta, g))).join('')}</div>`, [{label:'Fechar', cls:'primary'}])})[b.dataset.act]();
+});
+
+/* ------------------------------------------------------------------ */
+/* Desafio do dia: a mesma equação para todos, e o computador médio    */
+/* tenta a mesma. Copiado do ConectCor: mesmo today() e mesmo formato  */
+/* {dia, tent, venceu, seq, ult}, que o catálogo do site lê. Aqui      */
+/* também guarda os chutes (o desafio continua se fechar a página),    */
+/* fim e os chutes do computador. É uma chance por dia: depois de      */
+/* jogar, a resposta já é conhecida.                                   */
+/* ------------------------------------------------------------------ */
+const today = () => Math.floor((Date.now() - 3*3600e3) / 864e5) - 20797;   // nº 1 = 11/12/2026, vira à meia-noite de Brasília
+const secretaDo = n => gerar(seeded(n * 7919));
+function loadDaily(n){
+  const d = load('dia', {}), ult = d.ult || 0, seq = ult >= n - 1 ? d.seq || 0 : 0;
+  return d.dia === n ? {dia:n, tent:d.tent || 0, venceu:d.venceu || 0, seq, ult, chutes:d.chutes || [], fim:!!d.fim, pc:d.pc || null}
+    : {dia:n, tent:0, venceu:0, seq, ult, chutes:[], fim:false, pc:null};
+}
+const days = k => plural(k, 'dia', 'dias');
+const pcAcertou = m => m.pc[m.pc.length-1] === m.secreta;
+function renderDaily(){
+  const n = today(), d = loadDaily(n), k = d.chutes.length;
+  const st = d.venceu ? `Você acertou em ${plural(k, 'chute', 'chutes')} e venceu o computador. Amanhã tem outro.`
+    : d.fim ? 'Hoje o computador levou a melhor. Amanhã tem outro.'
+    : k ? `Em andamento: ${plural(k, 'chute', 'chutes')} de ${CHUTES}.`
+    : 'Uma equação igual para todo mundo. O computador tenta a mesma: acerte com menos chutes que ele.';
+  $('#daily').innerHTML = `<div><h2>Desafio do dia nº ${n}</h2><p>${st}${d.seq ? ` Sequência: ${days(d.seq)}.` : ''}</p></div>
+    <button class="btn${d.fim ? '' : ' primary'}" id="btnDaily">${d.fim ? 'Ver resultado' : k ? 'Continuar' : 'Jogar o desafio'}</button>`;
+  $('#btnDaily').onclick = startDaily;
+}
+function renderSetup(){
+  const e = load('est', {jogos:0, acertos:0});
+  $('#soloInfo').textContent = e.jogos ? `Partida livre: cada uma com uma conta nova. Você acertou ${e.acertos} de ${plural(e.jogos, 'partida', 'partidas')}.`
+    : 'Quer treinar? Jogue quantas partidas quiser, cada uma com uma conta nova.';
+  renderDaily();
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !M) renderDaily(); });
+
+function startDaily(){
+  const n = today(), d = loadDaily(n);
+  if (!d.tent){ d.tent = 1; save('dia', d); }
+  nova({tipo:'dia', dia:n, secreta:secretaDo(n), chutes:d.chutes, pc:d.pc});
+  if (!M.pc) jogaComputador(M);
+}
+/* O computador joga a mesma equação num Web Worker, enquanto a pessoa joga. */
+function jogaComputador(m){
+  const args = [m.secreta, m.dia * 104729];
+  const pronto = pc => { m.pc = pc; salvaDia(m); if (M === m) render(); else if (!M) renderDaily(); };
+  const local = () => setTimeout(() => pronto(jogarPC(...args)), 30);
+  try {
+    const src = [avaliar, colorir, gerar, palpite, seeded, jogarPC].join('\n') + '\nonmessage = e => postMessage(jogarPC(...e.data));';
+    const wk = new Worker(URL.createObjectURL(new Blob([src], {type:'text/javascript'})));
+    wk.onmessage = e => { wk.terminate(); pronto(e.data); };
+    wk.onerror = e => { e.preventDefault?.(); wk.terminate(); local(); };
+    wk.postMessage(args);
+  } catch { local(); }
+}
+function salvaDia(m){
+  const d = loadDaily(m.dia);
+  if (d.fim || today() !== m.dia) return;               // depois da meia-noite, o desafio já é outro
+  d.chutes = m.chutes; d.pc = m.pc;
+  if (m.fim && m.pc){                                    // só fecha o resultado quando o computador já jogou
+    const k = m.chutes.length, ok = m.chutes[k-1] === m.secreta;
+    d.fim = true;
+    if (ok && (!pcAcertou(m) || k <= m.pc.length)){ d.venceu = d.tent; d.seq = d.ult === m.dia - 1 ? d.seq + 1 : 1; d.ult = m.dia; }
+  }
+  save('dia', d);
+}
+function dailyResultHTML(){
+  if (!M.pc) return '<h2>Pronto!</h2><p>Esperando o computador terminar de jogar…</p>';
+  const d = loadDaily(M.dia), k = M.chutes.length, ok = M.chutes[k-1] === M.secreta, pk = M.pc.length, pok = pcAcertou(M);
+  const voce = ok ? plural(k, 'chute', 'chutes') : 'não acertou', pc = pok ? plural(pk, 'chute', 'chutes') : 'não acertou';
+  const titulo = d.venceu ? (pok && k === pk ? 'Empate: desafio vencido!' : `Desafio nº ${M.dia} vencido!`) : ok ? 'O computador foi mais rápido' : `A equação era ${ver(M.secreta)}`;
+  return `<h2>${titulo}</h2>
+    <div class="placar"><div><b>${voce}</b><span>você</span></div><div><b>${pc}</b><span>computador</span></div></div>
+    <p>${d.venceu ? `Sequência: ${days(d.seq)}.` : ''} Amanhã tem outra equação.</p>
+    <div class="row">${d.venceu ? btn('share','Compartilhar','primary') : ''}${btn('pc','Ver o jogo do computador')}${btn('menu','Menu', d.venceu ? '' : 'primary')}</div>`;
+}
+async function shareDaily(){
+  const d = loadDaily(M.dia), b = $('#painel [data-act=share]'), pk = M.pc.length;
+  const grade = M.cores.map(c => c.map(x => ['🟥','🟨','🟩'][x]).join('')).join('\n');
+  const text = `Semáforo de Equações, desafio nº ${M.dia}\nAcertei em ${M.chutes.length}/${CHUTES}; o computador, ${pcAcertou(M) ? `em ${pk}` : 'não acertou'}.${d.seq > 1 ? ` Sequência: ${days(d.seq)}.` : ''}\n${grade}\n${location.href.split(/[?#]/)[0]}`;
+  if (navigator.share) return navigator.share({text}).catch(() => {});
+  try { await navigator.clipboard.writeText(text); b.textContent = 'Resultado copiado'; } catch { b.textContent = 'O navegador não deixou copiar'; }
+}
+
+renderSetup();
+
+/* ---------- PWA: funciona sem internet e pode ser instalado como app ---------- */
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost'))
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+let installEvt = null;
+function renderInstall(){
+  const box = $('#installRow'), ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  box.classList.toggle('hidden', standalone || !(installEvt || ios));
+  box.innerHTML = installEvt ? '<button class="btn" id="btnInstall">Instalar o jogo</button><p>Fica com ícone na tela inicial e abre mesmo sem internet.</p>'
+    : '<p>Para instalar no iPhone ou iPad: no Safari, toque em Compartilhar e depois em Adicionar à Tela de Início.</p>';
+}
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; renderInstall(); });
+addEventListener('appinstalled', () => { installEvt = null; renderInstall(); });
+$('#installRow').onclick = async e => {
+  if (!e.target.closest('#btnInstall') || !installEvt) return;
+  installEvt.prompt(); await installEvt.userChoice.catch(() => {}); installEvt = null; renderInstall();
+};
+renderInstall();
+</script>
+</body>
+</html>

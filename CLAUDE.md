@@ -19,6 +19,7 @@ https://mariocesarcf.github.io/enigmario/; sem domínio próprio.
 | Plano do site, fases e decisões | `planos/hub-de-jogos.md` |
 | Código do ConectCor (referência para os outros) | `docs/conectcor.md` |
 | Código do Passeio do Cavalo | `docs/passeio-do-cavalo.md` |
+| Código do Semáforo de Equações | `docs/semaforo-de-equacoes.md` |
 | Regras e planos dos jogos a fazer | `D:/meus_projetos/jogo-do-diabo/<jogo>/` |
 | Catálogo | `site/index.html` (visual em `site/estilo.css`, só das páginas do hub) |
 

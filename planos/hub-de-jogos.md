@@ -39,8 +39,7 @@ Q1, Q4 e Q8 confirmadas por Mario em 2026-12-11. As outras são recomendações,
 **Premissas:** HTML, CSS e JS sem build, como o ConectCor; cada jogo continua autônomo, sem lib
 compartilhada; textos em português; nenhum servidor nem banco na 1ª versão.
 
-**Pendências:**
-- Mario: confirmar no episódio a regra de divisão do Semáforo (Q3 do plano dele).
+**Pendências:** nenhuma. A divisão do Semáforo ficou exata em cada ÷ (Mario, 2026-12-11).
 
 ## Estrutura
 
@@ -83,10 +82,10 @@ Contra o computador em cada um:
 - [x] `site/conectcor/index.html` — desafio do dia, tentativas, sequência e compartilhar
 
 8. [x] `site/passeio-do-cavalo/index.html` — itens 1 a 7 do plano dele, mais o duelo da tabela acima. O desafio do dia é o duelo; o passeio solo tem recorde por tabuleiro
-9. [ ] `semaforo-de-equacoes/index.html` — modo solo: itens 1, 2, 3 e 5 do plano dele
-10. [~] nos dois — feito no Passeio do Cavalo; falta o Semáforo. Copiar do ConectCor o desafio igual para todos, a sequência de dias e o botão de compartilhar o resultado sem entregar a resposta
+9. [x] `site/semaforo-de-equacoes/` — partida livre com 6 chutes e desafio do dia. Divergiu: o computador sempre esconde "conta = resultado" e não enumera as equações (são 4,6 milhões); ver `docs/semaforo-de-equacoes.md`. Duelo e online ficam para depois
+10. [x] nos dois. No Semáforo é uma chance por dia (depois de jogar, a resposta é conhecida) e empatar com o computador também vence. Copiar do ConectCor o desafio igual para todos, a sequência de dias e o botão de compartilhar o resultado sem entregar a resposta
 11. [x] `site/index.html` — mostrar quais desafios de hoje já foram feitos (mesmo endereço, então lê o `localStorage` dos jogos)
-12. [~] nos três — feito no Passeio do Cavalo; faltam ConectCor e Semáforo. Regras em texto na página, com exemplo: é o que o Google lê
+12. [~] nos três — feito no Passeio do Cavalo e no Semáforo; falta o ConectCor. Regras em texto na página, com exemplo: é o que o Google lê
 13. [ ] **Estreia:** divulgar
 
 ### Fase 3 — Crescer o catálogo, um jogo por vez
