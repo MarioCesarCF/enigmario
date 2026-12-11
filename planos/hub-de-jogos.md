@@ -92,7 +92,7 @@ Contra o computador em cada um:
 
 14. [x] `site/trilha/` — regras clássicas, 3 níveis, desafio do dia com posição sorteada e online (Mario pediu o online já nesta versão). Rodada única; fim por 30 lances sem captura; ver `docs/trilha.md`
 15. [ ] `quadrado-magico/`
-16. [ ] `tigres-e-cabras/`
+16. [x] `site/tigres-e-cabras/` — clássico e duplo, 3 níveis para qualquer lado, online e desafio do dia. O desafio mudou em relação à tabela da Fase 2: partida do zero contra o médio, com o lado alternando por dia (empate cumpre); empate na 3ª repetição; ver `docs/tigres-e-cabras.md`
 17. [ ] `cerca/`
 18. [ ] Reordenar o resto pelo que os números mostrarem. Muralha, Janggi, Gomoku Cego e Pirâmide ficam por último; Torre segue parada até ter regras
 

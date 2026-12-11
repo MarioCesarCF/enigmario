@@ -21,6 +21,7 @@ https://mariocesarcf.github.io/enigmario/; sem domínio próprio.
 | Código do Passeio do Cavalo | `docs/passeio-do-cavalo.md` |
 | Código do Semáforo de Equações | `docs/semaforo-de-equacoes.md` |
 | Código da Trilha | `docs/trilha.md` |
+| Código de Tigres e Cabras | `docs/tigres-e-cabras.md` |
 | Regras e planos dos jogos a fazer | `D:/meus_projetos/jogo-do-diabo/<jogo>/` |
 | Catálogo | `site/index.html` (visual em `site/estilo.css`, só das páginas do hub) |
 
